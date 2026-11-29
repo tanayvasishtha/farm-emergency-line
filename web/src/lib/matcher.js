@@ -3,9 +3,11 @@
 //
 // Rules:
 // - Text and keywords are normalised the same way (case, nukta, anusvara, punctuation).
-// - A "strong" word names the emergency (saap, vinchu, aushadh). A "weak" word only
-//   describes it (chavla, padla). An emergency needs at least one strong word,
-//   except when weak words point to exactly one emergency.
+// - A "strong" word names the emergency (saap, vinchu, phavarni). A "weak" word only
+//   describes it (chavla, padla, aushadh). An emergency counts when it has a strong
+//   word, or two weak words that belong only to it, or when all the weak words in
+//   the sentence point to that one emergency. So "saap chavla, vish chadhtay" stays
+//   snakebite and does not turn into pesticide.
 // - Several emergencies in one sentence are ordered by a fixed danger priority.
 // - Spelling slips are tolerated with a small edit distance on longer words.
 
@@ -80,6 +82,10 @@ export function prepareKeywords(raw) {
   for (const [id, groups] of Object.entries(raw.emergencies)) {
     emergencies[id] = { strong: prep(groups.strong), weak: prep(groups.weak) };
   }
+  // Describing words used by more than one emergency ("chavla" for snake and dog).
+  const seen = new Map();
+  for (const groups of Object.values(emergencies)) for (const w of groups.weak) seen.set(w, (seen.get(w) || 0) + 1);
+  for (const groups of Object.values(emergencies)) groups.own = groups.weak.filter((w) => seen.get(w) === 1);
   return {
     priority: raw.priority,
     ignore: new Set(prep(raw.ignore)),
@@ -101,11 +107,13 @@ export function matchEmergency(text, kw) {
   for (const [id, groups] of Object.entries(kw.emergencies)) {
     const strong = groups.strong.filter((w) => hasWord(norm, tokens, w));
     const weak = groups.weak.filter((w) => hasWord(norm, tokens, w));
+    const own = groups.own.filter((w) => weak.includes(w));
     strong.forEach((w) => heard.add(w));
-    if (strong.length || weak.length) found.push({ id, strong: strong.length, weak: weak.length });
+    if (strong.length || weak.length) found.push({ id, strong: strong.length, weak: weak.length, own: own.length });
   }
 
-  let candidates = found.filter((f) => f.strong > 0);
+  // Named outright, or described by two words that belong only to it ("aushadh pila").
+  let candidates = found.filter((f) => f.strong > 0 || f.own >= 2);
   if (!candidates.length) {
     // Only describing words. Accept when they point to a single emergency
     // (e.g. "chakkar yeun padla" is heat), not when they are shared ("chavla").
@@ -128,13 +136,15 @@ export function matchEmergency(text, kw) {
 }
 
 // Short replies at the confirm step and voice commands during instructions.
+// Pass the top transcript only: a stray "nahi" in a second guess must not flip a yes.
 export function matchReply(text, kw) {
   const norm = normalize(text);
   const tokens = norm.split(" ").filter(Boolean);
   const any = (list) => list.some((w) => (w.includes(" ") ? hasWord(norm, tokens, w) : tokens.includes(w)));
-  if (any(kw.no)) return "no";
   if (any(kw.repeat)) return "repeat";
   if (any(kw.next)) return "next";
-  if (any(kw.yes)) return "yes";
+  const yes = any(kw.yes);
+  if (any(kw.no) && !yes) return "no";
+  if (yes) return "yes";
   return null;
 }

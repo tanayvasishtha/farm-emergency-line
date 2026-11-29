@@ -35,9 +35,12 @@ export function nearestHospital(hospitals, need, here, maxKm = 80) {
   return { hospital: withDist[0], matchedNeed: need === "any" };
 }
 
+// The browser's own timeout only starts after the permission prompt is
+// answered, so an ignored prompt would wait forever. Race our own timer.
 export function getPosition(timeoutMs = 6000) {
   return new Promise((resolve) => {
     if (!navigator.geolocation) return resolve(null);
+    setTimeout(() => resolve(null), timeoutMs + 500);
     navigator.geolocation.getCurrentPosition(
       (p) => resolve({ lat: p.coords.latitude, lon: p.coords.longitude, accuracy: p.coords.accuracy }),
       () => resolve(null),

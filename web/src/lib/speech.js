@@ -36,7 +36,10 @@ function waitForTyped() {
 
 // Listen once. Resolves { text, confidence, via } or null on silence or error.
 // Stops after `maxMs`, or `silenceMs` after the last word heard.
-export function listen(lang, { maxMs = 8000, silenceMs = 1500, onInterim } = {}) {
+// Errors after which the mic will not come back by itself.
+const FATAL = new Set(["not-allowed", "service-not-allowed", "audio-capture", "network", "language-not-supported"]);
+
+export function listen(lang, { maxMs = 8000, silenceMs = 1500, onInterim, onMicError } = {}) {
   if (queuedText) {
     const text = queuedText;
     queuedText = null;
@@ -98,8 +101,27 @@ export function listen(lang, { maxMs = 8000, silenceMs = 1500, onInterim } = {})
       clearTimeout(silenceTimer);
       silenceTimer = setTimeout(finish, silenceMs);
     };
-    rec.onerror = () => finish();
-    rec.onend = () => finish();
+    let fatal = false;
+    rec.onerror = (e) => {
+      if (FATAL.has(e.error)) {
+        fatal = true;
+        onMicError?.(e.error);
+      }
+    };
+    // Android ends a session after a short silence. While time is left and the
+    // mic is fine, start it again so the person can still speak.
+    rec.onend = () => {
+      if (done) return;
+      if (!finalText.trim() && !fatal && Date.now() - started < maxMs - 800) {
+        try {
+          rec.start();
+          return;
+        } catch {
+          /* fall through */
+        }
+      }
+      finish();
+    };
     try {
       rec.start();
     } catch {
@@ -129,7 +151,9 @@ export function stopListening() {
 let voicesReady = null;
 function loadVoices() {
   if (!canSpeak) return Promise.resolve([]);
-  if (voicesReady) return voicesReady;
+  // Re-check when an earlier call found none: Android fills the list late.
+  if (voicesReady && speechSynthesis.getVoices().length) return Promise.resolve(speechSynthesis.getVoices());
+  if (voicesReady) return voicesReady.then((v) => (v.length ? v : speechSynthesis.getVoices()));
   voicesReady = new Promise((resolve) => {
     const have = speechSynthesis.getVoices();
     if (have.length) return resolve(have);
@@ -149,22 +173,49 @@ export async function pickVoice(langs) {
   return null;
 }
 
-// Speak one line. Resolves when finished. Without a matching voice, waits
-// roughly as long as reading the line would take so the screen keeps pace.
-export async function speak(text, langs, { rate = 0.9 } = {}) {
-  const voice = canSpeak ? await pickVoice(langs) : null;
-  if (!voice) {
-    await new Promise((r) => setTimeout(r, Math.min(6000, 900 + text.length * 55)));
+let currentClip = null;
+
+// Play a pre-recorded clip. Resolves true when it played to the end.
+function playClip(url) {
+  return new Promise((resolve) => {
+    const audio = new Audio(url);
+    currentClip = audio;
+    const done = (ok) => {
+      if (currentClip === audio) currentClip = null;
+      resolve(ok);
+    };
+    audio.onended = () => done(true);
+    audio.onerror = () => done(false);
+    audio.play().catch(() => done(false));
+  });
+}
+
+// Speak one line. A recorded clip (same neural voice on every phone, works
+// offline) is used when one exists for this exact text; otherwise the phone's
+// own speech engine. Without a matching voice it waits roughly as long as
+// reading the line would take, so the screen keeps pace.
+export async function speak(text, langs, { rate = 0.9, clip } = {}) {
+  if (clip && (await playClip(clip))) return true;
+  const readingPause = () => new Promise((r) => setTimeout(r, Math.min(6000, 900 + text.length * 55)));
+  if (!canSpeak) {
+    await readingPause();
     return false;
   }
+  const voice = await pickVoice(langs);
   return new Promise((resolve) => {
     const u = new SpeechSynthesisUtterance(text);
-    u.voice = voice;
-    u.lang = voice.lang;
+    // No exact voice: set only the language and let the phone pick one.
+    if (voice) u.voice = voice;
+    u.lang = voice ? voice.lang : langs[0];
     u.rate = rate;
     const safety = setTimeout(() => resolve(true), 4000 + text.length * 120);
     u.onend = () => { clearTimeout(safety); resolve(true); };
-    u.onerror = () => { clearTimeout(safety); resolve(false); };
+    // A failed line still gets reading time, so instructions never flash past.
+    u.onerror = (e) => {
+      clearTimeout(safety);
+      if (e.error === "interrupted" || e.error === "canceled") return resolve(false);
+      readingPause().then(() => resolve(false));
+    };
     // cancel() right before speak() can drop the new line in Chrome, so only cancel when needed.
     if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
     speechSynthesis.speak(u);
@@ -172,5 +223,9 @@ export async function speak(text, langs, { rate = 0.9 } = {}) {
 }
 
 export function hush() {
+  if (currentClip) {
+    currentClip.pause();
+    currentClip.onended?.(new Event("ended"));
+  }
   if (canSpeak) speechSynthesis.cancel();
 }

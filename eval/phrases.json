@@ -288,6 +288,21 @@
       "text": "daya karo",
       "lang": "hi",
       "expect": null
+    },
+    {
+      "text": "साप चावला, विष चढतंय",
+      "lang": "mr",
+      "expect": "snake"
+    },
+    {
+      "text": "कुत्ते ने काटा, कौन सी दवा?",
+      "lang": "hi",
+      "expect": "dog"
+    },
+    {
+      "text": "चावला काटा",
+      "lang": "mr",
+      "expect": null
     }
   ]
 }

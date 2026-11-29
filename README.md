@@ -15,7 +15,7 @@ Maharashtra recorded 38,491 snakebite cases and 282 deaths in 2024-25, and made 
 1. **Listen.** Browser speech recognition (`mr-IN`, `hi-IN`, `kn-IN`) with up to 3 alternatives per phrase. A text box accepts typed text or Wispr Flow dictation as the same input.
 2. **Match** (`web/src/lib/matcher.js`). Normalises script and spelling (nukta, anusvara, punctuation), then looks for words that name an emergency (saap, vinchu, aushadh, kutra, oon) across all language packs at once, so mixed Marathi-Hindi-English works. Words that only describe ("chavla", "padla") count only when they point to one emergency. Small spelling slips are tolerated. Two emergencies in one sentence are ordered by danger (pesticide, snake, heat, scorpion, dog).
 3. **Confirm.** One short question ("साप चावला, बरोबर?"). Silence counts as yes, because speed matters more.
-4. **Speak fixed guidance.** "Do not" first, then "do now", from `data/packs/<lang>.json`. The text is fixed and taken from national guidelines (sources in `data/emergencies.json`). No AI writes medical advice.
+4. **Speak fixed guidance.** Every fixed line is pre-recorded with neural Marathi, Hindi and Kannada voices (`scripts/make_audio.py`, 141 clips in `data/audio`), so every phone hears the same clear voice, offline. Lines that change per call (hospital, distance, place) use the phone's own speech engine. "Do not" first, then "do now", from `data/packs/<lang>.json`. The text is fixed and taken from national guidelines (sources in `data/emergencies.json`). No AI writes medical advice.
 5. **Hospital.** GPS plus `data/hospitals.csv`: the nearest government hospital with the right capability (anti-venom for snakebite, ICU for pesticide, rabies vaccine for dog bite). Labelled "call to confirm".
 6. **108 card.** The emergency and the location, read aloud, with a call button. No GPS: it asks for the village or town name.
 7. **Screen.** React with Vercel's AI Elements (shadcn/ui): an animated voice orb (Persona) that follows listening and speaking, a conversation feed, quick-tap phrases for people who would rather tap than speak. The orb loads after the page, and a plain CSS orb stands in when offline.
@@ -61,9 +61,12 @@ Pages: `/` the line, `/district` the case log, `/eval` record real phrases and c
 
 - **Medical text is not yet reviewed by a doctor.** It follows NCDC and MoHFW guidance, but every pack shows a "not reviewed" note until a clinician signs it off. Kannada was written by us and needs a native reviewer.
 - **The hospital list is a seed.** 19 government hospitals in Ratnagiri, Nashik, Pune, Kolhapur, Sangli and Solapur, with approximate coordinates. Anti-venom and ICU flags are assumed from facility type and not yet checked. Phone numbers are blank.
-- **Voices.** Speech output uses the phone's installed voices. Without a Marathi voice it reads Marathi with the Hindi voice, and without a Kannada voice it shows the text only.
+- **Voices.** Fixed advice plays from recorded clips. The few lines that change per call use the phone's installed voices: without a Marathi voice they are read by the Hindi voice, and without a Kannada voice they are shown as text only.
 - **Offline.** The app shell, packs and hospital list are cached, so the guidance works with no signal. Chrome's speech recognition itself needs a connection on most phones, so offline input falls back to typing.
+
+- **Case log on the free live link.** Render's free plan has no persistent disk, so `/district` starts empty after each deploy or sleep. Docker Compose keeps it in a volume.
+- **Location for demos.** Outside the seeded districts the app does not name a far-away hospital; it says to ask 108. Add `?at=17.45,73.40` to the URL to try it as if standing near Chiplun.
 
 ## Data and licences
 
-Code: MIT. Hospital names are public facility names. Pain figures as cited above. Map place names, when online, from OpenStreetMap Nominatim (ODbL).
+Code: MIT. Recorded clips were generated with Microsoft Edge neural voices (Aarohi, Swara, Sapna) through the open-source `edge-tts` tool. Hospital names are public facility names. Pain figures as cited above. Map place names, when online, from OpenStreetMap Nominatim (ODbL).

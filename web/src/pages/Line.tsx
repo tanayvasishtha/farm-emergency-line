@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Component, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   MicIcon,
   PhoneIcon,
@@ -22,7 +22,26 @@ import { LANGS, createFlow, loadData } from "@/lib/flow.js";
 import { submitTyped, canListen } from "@/lib/speech.js";
 
 // The animated orb (Rive, WebGL) loads after the page so the line itself appears at once.
-const Persona = lazy(() => import("@/components/ai-elements/persona").then((m) => ({ default: m.Persona })));
+// If the orb's chunk can't download (bad network, new deploy) only the orb is
+// lost, never the whole screen.
+const Persona = lazy(() =>
+  import("@/components/ai-elements/persona")
+    .then((m) => ({ default: m.Persona }))
+    .catch(() => ({ default: () => null }))
+);
+
+class OrbBoundary extends Component<{ onError: () => void; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch() {
+    this.props.onError();
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
 
 type Kind = "say" | "heard" | "donot" | "donow" | "hospital" | "card108" | "badge";
 type Item = { id: number; kind: Kind; title?: string; lines: string[]; meta?: Record<string, unknown> };
@@ -76,6 +95,7 @@ export default function Line() {
   const [orbFailed, setOrbFailed] = useState(false);
   const [orbLoaded, setOrbLoaded] = useState(false);
   const [online, setOnline] = useState(navigator.onLine);
+  const [micError, setMicError] = useState("");
   const nextId = useRef(1);
 
   useEffect(() => {
@@ -101,8 +121,18 @@ export default function Line() {
       },
       highlight: (id: number, index: number) => setHighlight({ id, index }),
       interim: (t: string) => setInterim(t),
+      micError: (code: string) => setMicError(code),
     });
   }, [data]);
+
+  // Fetch this language's recorded clips in the background so the service worker
+  // caches them and the advice still plays with no signal later.
+  useEffect(() => {
+    const urls = Object.values((data?.clips as Record<string, Record<string, string>> | undefined)?.[lang] ?? {});
+    if (!urls.length || !("serviceWorker" in navigator)) return;
+    const t = window.setTimeout(() => urls.forEach((u) => fetch(u).catch(() => {})), 4000);
+    return () => window.clearTimeout(t);
+  }, [data, lang]);
 
   useEffect(() => {
     flow?.setLang(lang);
@@ -113,6 +143,7 @@ export default function Line() {
   const start = useCallback(async () => {
     if (!flow || flow.isRunning()) return;
     setItems([]);
+    setMicError("");
     setRunning(true);
     await flow.run();
     setRunning(flow.isRunning());
@@ -143,7 +174,7 @@ export default function Line() {
   const micLabel = status === "listening" ? ui?.listening : status === "speaking" ? ui?.speaking : ui?.tap;
 
   return (
-    <div className="relative flex h-full flex-col overflow-hidden bg-background text-foreground">
+    <div className="relative flex h-dvh flex-col overflow-hidden bg-background text-foreground">
       {/* warm field glow behind everything */}
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(60%_60%_at_50%_0%,oklch(0.9_0.07_70/0.55),transparent)]" />
 
@@ -180,14 +211,14 @@ export default function Line() {
       <main
         className={cn(
           "relative z-10 mx-auto flex min-h-0 w-full flex-1 flex-col px-4 sm:px-6",
-          started ? "max-w-5xl lg:grid lg:grid-cols-[320px_1fr] lg:gap-8" : "max-w-xl"
+          started ? "max-w-5xl lg:grid lg:grid-cols-[320px_1fr] lg:gap-8" : "max-w-xl overflow-y-auto"
         )}
       >
         {/* ---- left: orb, status, tiles ---- */}
         <section className={cn("flex flex-col items-center", started ? "gap-3 py-3 lg:sticky lg:top-0 lg:justify-center lg:py-8" : "gap-5 pt-6 pb-4 sm:pt-10")}>
           {!started && ui && (
             <div className="text-center">
-              <h2 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{ui.headline}</h2>
+              <h2 className="text-3xl [@media(max-height:700px)]:text-2xl font-semibold tracking-tight text-balance sm:text-4xl">{ui.headline}</h2>
               <p className="mx-auto mt-2 max-w-sm text-base text-pretty text-muted-foreground">{ui.lead}</p>
             </div>
           )}
@@ -198,7 +229,7 @@ export default function Line() {
             aria-label={micLabel}
             className={cn(
               "group relative grid shrink-0 place-items-center rounded-full outline-none transition-all duration-500 focus-visible:ring-4 focus-visible:ring-ring/40 disabled:cursor-default",
-              started ? "size-28 lg:size-52" : "size-52 sm:size-60"
+              started ? "size-28 lg:size-52 [@media(max-height:700px)]:size-20" : "size-52 sm:size-60 [@media(max-height:760px)]:size-40"
             )}
           >
             {!running && <span aria-hidden className="absolute inset-[-10px] rounded-full border-2 border-primary/25 motion-safe:animate-[ping_2.4s_ease-out_infinite]" />}
@@ -207,9 +238,11 @@ export default function Line() {
             </div>
             {!orbFailed && (
               <div className="absolute inset-0">
-                <Suspense fallback={null}>
-                  <Persona state={status} variant={ORB} className="size-full" onLoad={() => setOrbLoaded(true)} onLoadError={() => setOrbFailed(true)} />
-                </Suspense>
+                <OrbBoundary onError={() => setOrbFailed(true)}>
+                  <Suspense fallback={null}>
+                    <Persona state={status} variant={ORB} className="size-full" onLoad={() => setOrbLoaded(true)} onLoadError={() => setOrbFailed(true)} />
+                  </Suspense>
+                </OrbBoundary>
               </div>
             )}
             {!running && (
@@ -222,6 +255,11 @@ export default function Line() {
           <StatusPill status={status} label={micLabel} interim={interim} listening={ui?.listening} />
 
           {!canListen && ui && <p className="text-center text-sm text-destructive">{ui.notSupported}</p>}
+          {canListen && micError && ui && (
+            <p role="alert" className="max-w-xs rounded-2xl border border-destructive/30 bg-destructive/5 px-4 py-2 text-center text-sm text-destructive">
+              {ui.micBlocked}
+            </p>
+          )}
 
           {!started && ui && (
             <div className="w-full">

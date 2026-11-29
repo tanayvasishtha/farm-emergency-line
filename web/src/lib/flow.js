@@ -7,6 +7,7 @@
 //   ui.add(item)            -> returns item id; item = { kind, title?, lines, meta? }
 //   ui.highlight(id, index) -> line being read (-1 to clear)
 //   ui.interim(text)        -> live transcript while listening
+//   ui.micError(code)       -> the mic is blocked or unavailable
 
 import { prepareKeywords, matchEmergency, matchReply } from "./matcher.js";
 import { listen, speak, hush, stopListening, clearTyped } from "./speech.js";
@@ -22,16 +23,25 @@ export async function loadData() {
     get("/data/hospitals.csv"),
     ...LANGS.map((l) => get(`/data/packs/${l}.json`)),
   ]);
+  // Recorded clips are optional: without the index the phone's voice is used.
+  const clips = await fetch("/data/audio/index.json").then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
   return {
     kw: prepareKeywords(kw),
     facts,
     hospitals: parseCsv(csv),
     packs: Object.fromEntries(LANGS.map((l, i) => [l, packs[i]])),
+    clips,
   };
 }
 
 const fill = (tpl, vars) => tpl.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? "");
-const isPhone = () => /Android|iPhone/i.test(navigator.userAgent);
+const MAX_HOSPITAL_KM = 120;
+
+// ?at=17.45,73.40 sets a fixed location, for demos and judges outside Maharashtra.
+const DEMO_AT = (() => {
+  const m = new URLSearchParams(window.location.search).get("at")?.match(/^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/);
+  return m ? { lat: Number(m[1]), lon: Number(m[2]) } : null;
+})();
 
 export function createFlow(data, ui) {
   let lang = "mr";
@@ -40,19 +50,20 @@ export function createFlow(data, ui) {
   const pack = () => data.packs[lang];
 
   const cancelled = (id) => id !== runId;
+  const talk = (line) => speak(line, pack().voiceFallback, { clip: data.clips?.[lang]?.[line] });
 
   async function say(line, id) {
     if (cancelled(id)) throw new Error("cancelled");
     ui.add({ kind: "say", lines: [line] });
     ui.status("speaking");
-    await speak(line, pack().voiceFallback);
+    await talk(line);
     ui.status("idle");
   }
 
   async function hear(id, opts) {
     if (cancelled(id)) throw new Error("cancelled");
     ui.status("listening");
-    const result = await listen(pack().speech, { ...opts, onInterim: ui.interim });
+    const result = await listen(pack().speech, { ...opts, onInterim: ui.interim, onMicError: ui.micError });
     ui.interim("");
     ui.status("idle");
     if (cancelled(id)) throw new Error("cancelled");
@@ -70,7 +81,7 @@ export function createFlow(data, ui) {
     for (let i = 0; i < lines.length; i++) {
       if (cancelled(id)) throw new Error("cancelled");
       ui.highlight(itemId, i);
-      await speak(lines[i], pack().voiceFallback);
+      await talk(lines[i]);
     }
     ui.highlight(itemId, -1);
     ui.status("idle");
@@ -83,7 +94,7 @@ export function createFlow(data, ui) {
     await readBlock("donow", p.ui.doNow, e.do_now, id);
     await say(p.say.commands, id);
     const reply = await hear(id, { maxMs: 5000, silenceMs: 1200 });
-    if (reply && matchReply(reply.text, data.kw) === "repeat") {
+    if (reply && matchReply(reply.display || reply.text, data.kw) === "repeat") {
       await readBlock("donot", p.ui.doNot, e.do_not, id);
       await readBlock("donow", p.ui.doNow, e.do_now, id);
     }
@@ -111,7 +122,8 @@ export function createFlow(data, ui) {
   async function locate(id) {
     ui.status("thinking");
     // 10 s leaves time to tap "Allow" on the first location prompt.
-    const here = await getPosition(10000);
+    const here = DEMO_AT || (await getPosition(10000));
+    if (cancelled(id)) throw new Error("cancelled");
     if (here) {
       const name = navigator.onLine ? await placeName(here, lang) : null;
       return { here, label: name ? `${name} (${formatCoords(here)})` : formatCoords(here) };
@@ -120,27 +132,35 @@ export function createFlow(data, ui) {
     const reply = await hear(id, { maxMs: 10000 });
     const town = reply && townFromSpeech(reply.text, data.hospitals);
     if (town) return { here: { lat: town.lat, lon: town.lon }, label: `${town.town_local || town.town}, ${town.district}` };
-    return { here: null, label: reply?.text || pack().ui.placeUnknown };
+    return { here: null, label: reply?.display || reply?.text || pack().ui.placeUnknown };
   }
 
-  async function show108(nameLine, placeLabel, autoDial, id) {
+  // Phones block opening the dialer without a fresh tap, so the card asks for
+  // one tap on the red button instead of dialling by itself.
+  async function show108(nameLine, placeLabel, id) {
+    if (cancelled(id)) throw new Error("cancelled");
     const p = pack();
     const line = fill(p.say.card108, { name: nameLine, place: placeLabel });
     ui.add({ kind: "card108", title: p.ui.card108, lines: [line] });
     ui.status("speaking");
-    await speak(line, p.voiceFallback);
+    await talk(line);
     ui.status("idle");
-    if (autoDial && isPhone() && !cancelled(id)) window.location.href = "tel:108";
   }
 
   async function showHospital(eid, here, id) {
+    if (cancelled(id)) throw new Error("cancelled");
     const p = pack();
     const { hospital } = nearestHospital(data.hospitals, data.facts[eid].needs, here);
+    // Outside the districts we cover, don't name a hospital hundreds of km away.
+    if (hospital.km > MAX_HOSPITAL_KM) {
+      await say(p.say.noHospital, id);
+      return null;
+    }
     const km = Math.max(1, Math.round(hospital.km));
     const line = fill(p.say.hospitalLine, { hospital: hospital.name, km });
     ui.add({ kind: "hospital", title: p.ui.hospital, lines: [line], meta: { hospital, km } });
     ui.status("speaking");
-    await speak(line, p.voiceFallback);
+    await talk(line);
     ui.status("idle");
     if (cancelled(id)) throw new Error("cancelled");
     return hospital;
@@ -157,8 +177,9 @@ export function createFlow(data, ui) {
   async function giveUpTo108(id) {
     const p = pack();
     await say(p.say.goTo108, id);
-    const where = await getPosition(4000);
-    await show108("?", where ? formatCoords(where) : p.ui.placeUnknown, true, id);
+    const where = DEMO_AT || (await getPosition(4000));
+    await show108("?", where ? formatCoords(where) : p.ui.placeUnknown, id);
+    if (cancelled(id)) return;
     logCase({ type: "unknown", district: "unknown", called108: true });
   }
 
@@ -174,7 +195,7 @@ export function createFlow(data, ui) {
 
       await say(fill(p.say.confirm, { name: p.emergencies[match.primary].name }), id);
       const reply = await hear(id, { maxMs: 4000, silenceMs: 1000 });
-      if (reply && matchReply(reply.text, data.kw) === "no") {
+      if (reply && matchReply(reply.display || reply.text, data.kw) === "no") {
         await say(p.say.askWhich, id);
         const again = await hear(id, { maxMs: 6000 });
         const m2 = again ? matchEmergency(again.text, data.kw) : null;
@@ -187,13 +208,14 @@ export function createFlow(data, ui) {
       await playEmergency(eid, id);
       const { here, label } = await locate(id);
       const hospital = here ? await showHospital(eid, here, id) : null;
-      await show108(p.emergencies[eid].name, label, false, id);
+      await show108(p.emergencies[eid].name, label, id);
+      if (cancelled(id)) return;
       logCase({ type: eid, district: hospital?.district || "unknown", called108: false });
 
       if (match.secondary) {
         await say(fill(p.say.second, { name: p.emergencies[match.secondary].name }), id);
         const yes = await hear(id, { maxMs: 4000 });
-        if (yes && matchReply(yes.text, data.kw) === "yes") await playEmergency(match.secondary, id);
+        if (yes && matchReply(yes.display || yes.text, data.kw) === "yes") await playEmergency(match.secondary, id);
       }
     } catch (err) {
       if (err?.message !== "cancelled") console.error(err);

@@ -24,13 +24,15 @@ const TYPES = {
   ".csv": "text/csv; charset=utf-8",
   ".svg": "image/svg+xml",
   ".png": "image/png",
+  ".mp3": "audio/mpeg",
+  ".woff2": "font/woff2",
   ".webmanifest": "application/manifest+json",
 };
 
 const EMERGENCIES = new Set(["snake", "scorpion", "pesticide", "dog", "heat", "unknown"]);
 
-function send(res, status, body, type = "application/json; charset=utf-8") {
-  res.writeHead(status, { "Content-Type": type, "Cache-Control": "no-cache" });
+function send(res, status, body, type = "application/json; charset=utf-8", cache = "no-cache") {
+  res.writeHead(status, { "Content-Type": type, "Cache-Control": cache });
   res.end(typeof body === "string" || Buffer.isBuffer(body) ? body : JSON.stringify(body));
 }
 
@@ -38,7 +40,9 @@ async function serveFile(res, base, rel) {
   const target = path.normalize(path.join(base, rel));
   if (!target.startsWith(base + path.sep) || !existsSync(target) || !statSync(target).isFile()) return send(res, 404, { error: "not found" });
   const body = await readFile(target);
-  send(res, 200, body, TYPES[path.extname(target)] || "application/octet-stream");
+  // Built files and recorded clips have content-hashed names, so they never change.
+  const immutable = /[\/](assets|audio)[\/]/.test(target);
+  send(res, 200, body, TYPES[path.extname(target)] || "application/octet-stream", immutable ? "public, max-age=31536000, immutable" : "no-cache");
 }
 
 async function readBody(req, limit = 4096) {
