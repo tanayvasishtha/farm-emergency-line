@@ -1,0 +1,9 @@
+{
+  "name": "Farm Emergency Line",
+  "short_name": "Farm SOS",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f1e7",
+  "theme_color": "#1f2a1c",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

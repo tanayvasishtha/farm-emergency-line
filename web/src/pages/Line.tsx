@@ -1,0 +1,480 @@
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  MicIcon,
+  PhoneIcon,
+  RotateCcwIcon,
+  SendIcon,
+  HospitalIcon,
+  MapPinIcon,
+  OctagonXIcon,
+  CircleCheckBigIcon,
+  WifiOffIcon,
+  CheckIcon,
+} from "lucide-react";
+import type { PersonaState } from "@/components/ai-elements/persona";
+import { Conversation, ConversationContent, ConversationScrollButton } from "@/components/ai-elements/conversation";
+import { Message, MessageContent } from "@/components/ai-elements/message";
+import { Shimmer } from "@/components/ai-elements/shimmer";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
+import { LANGS, createFlow, loadData } from "@/lib/flow.js";
+import { submitTyped, canListen } from "@/lib/speech.js";
+
+// The animated orb (Rive, WebGL) loads after the page so the line itself appears at once.
+const Persona = lazy(() => import("@/components/ai-elements/persona").then((m) => ({ default: m.Persona })));
+
+type Kind = "say" | "heard" | "donot" | "donow" | "hospital" | "card108" | "badge";
+type Item = { id: number; kind: Kind; title?: string; lines: string[]; meta?: Record<string, unknown> };
+type Lang = "mr" | "hi" | "kn";
+type Data = Awaited<ReturnType<typeof loadData>>;
+type UiText = Record<string, any>;
+type OrbVariant = "opal" | "mana" | "halo" | "glint" | "command" | "obsidian";
+
+const ORB = (new URLSearchParams(window.location.search).get("orb") as OrbVariant) || "opal";
+const LANG_LABEL: Record<Lang, string> = { mr: "मराठी", hi: "हिंदी", kn: "ಕನ್ನಡ" };
+const EMERGENCIES = ["snake", "scorpion", "pesticide", "dog", "heat"] as const;
+const ICON: Record<(typeof EMERGENCIES)[number], string> = { snake: "🐍", scorpion: "🦂", pesticide: "🧪", dog: "🐕", heat: "☀️" };
+
+// One tap sends a full sentence, exactly as if it had been spoken.
+const PHRASE: Record<Lang, Record<string, string>> = {
+  mr: { snake: "साप चावला", scorpion: "विंचू चावला", pesticide: "फवारणीचं औषध पिलं", dog: "कुत्रा चावला", heat: "उन्हात चक्कर येऊन पडला" },
+  hi: { snake: "सांप ने काटा", scorpion: "बिच्छू ने काटा", pesticide: "कीटनाशक दवाई पी ली", dog: "कुत्ते ने काटा", heat: "धूप में चक्कर आकर गिर गया" },
+  kn: { snake: "ಹಾವು ಕಚ್ಚಿದೆ", scorpion: "ಚೇಳು ಕುಟುಕಿತು", pesticide: "ಕೀಟನಾಶಕ ಕುಡಿದ", dog: "ನಾಯಿ ಕಚ್ಚಿದೆ", heat: "ಬಿಸಿಲಿನಲ್ಲಿ ತಲೆ ಸುತ್ತು ಬಂದು ಬಿದ್ದ" },
+};
+
+const STEP_OF: Partial<Record<Kind, number>> = { badge: 0, donot: 1, donow: 2, hospital: 3, card108: 4 };
+
+function startLang(): Lang {
+  const saved = localStorage.getItem("fel.lang") as Lang | null;
+  if (saved && LANGS.includes(saved)) return saved;
+  const nav = (navigator.language || "").slice(0, 2) as Lang;
+  return LANGS.includes(nav) ? nav : "mr";
+}
+
+function OrbFallback({ state }: { state: PersonaState }) {
+  return (
+    <div
+      className={cn(
+        "size-full rounded-full bg-[radial-gradient(circle_at_35%_30%,oklch(0.86_0.11_70),oklch(0.62_0.19_42)_50%,oklch(0.38_0.12_35))] shadow-[0_30px_80px_-20px_oklch(0.56_0.18_40/0.7)] transition-transform duration-500",
+        state === "listening" && "animate-pulse",
+        state === "speaking" && "scale-[1.04]"
+      )}
+    />
+  );
+}
+
+export default function Line() {
+  const [data, setData] = useState<Data | null>(null);
+  const [lang, setLang] = useState<Lang>(startLang);
+  const [status, setStatus] = useState<PersonaState>("idle");
+  const [items, setItems] = useState<Item[]>([]);
+  const [highlight, setHighlight] = useState<{ id: number; index: number }>({ id: -1, index: -1 });
+  const [interim, setInterim] = useState("");
+  const [typed, setTyped] = useState("");
+  const [running, setRunning] = useState(false);
+  const [orbFailed, setOrbFailed] = useState(false);
+  const [orbLoaded, setOrbLoaded] = useState(false);
+  const [online, setOnline] = useState(navigator.onLine);
+  const nextId = useRef(1);
+
+  useEffect(() => {
+    loadData().then(setData);
+    const on = () => setOnline(true);
+    const off = () => setOnline(false);
+    window.addEventListener("online", on);
+    window.addEventListener("offline", off);
+    return () => {
+      window.removeEventListener("online", on);
+      window.removeEventListener("offline", off);
+    };
+  }, []);
+
+  const flow = useMemo(() => {
+    if (!data) return null;
+    return createFlow(data, {
+      status: (s: string) => setStatus(s as PersonaState),
+      add: (item: Omit<Item, "id">) => {
+        const id = nextId.current++;
+        setItems((prev) => [...prev, { ...item, id }]);
+        return id;
+      },
+      highlight: (id: number, index: number) => setHighlight({ id, index }),
+      interim: (t: string) => setInterim(t),
+    });
+  }, [data]);
+
+  useEffect(() => {
+    flow?.setLang(lang);
+    localStorage.setItem("fel.lang", lang);
+    document.documentElement.lang = lang;
+  }, [flow, lang]);
+
+  const start = useCallback(async () => {
+    if (!flow || flow.isRunning()) return;
+    setItems([]);
+    setRunning(true);
+    await flow.run();
+    setRunning(flow.isRunning());
+  }, [flow]);
+
+  const reset = useCallback(() => {
+    flow?.reset();
+    setItems([]);
+    setRunning(false);
+    setHighlight({ id: -1, index: -1 });
+  }, [flow]);
+
+  const send = useCallback(
+    (text: string) => {
+      const t = text.trim();
+      if (!t) return;
+      setTyped("");
+      // Text sent before the flow starts is kept and used as the first answer.
+      if (!submitTyped(t) && !flow?.isRunning()) start();
+    },
+    [flow, start]
+  );
+
+  const pack = data?.packs[lang];
+  const ui: UiText | undefined = pack?.ui;
+  const started = items.length > 0;
+  const step = items.reduce((max, it) => Math.max(max, STEP_OF[it.kind] ?? -1), -1);
+  const micLabel = status === "listening" ? ui?.listening : status === "speaking" ? ui?.speaking : ui?.tap;
+
+  return (
+    <div className="relative flex h-full flex-col overflow-hidden bg-background text-foreground">
+      {/* warm field glow behind everything */}
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(60%_60%_at_50%_0%,oklch(0.9_0.07_70/0.55),transparent)]" />
+
+      <header className="relative z-10 flex items-center justify-between gap-3 px-4 pt-4 pb-2 sm:px-6">
+        <div className="flex items-center gap-2.5">
+          <span className="grid size-9 place-items-center rounded-xl bg-[oklch(0.255_0.03_135)] text-[oklch(0.97_0.012_85)] shadow-sm">
+            <PhoneIcon className="size-4" />
+          </span>
+          <div className="leading-tight">
+            <h1 className="text-[15px] font-semibold tracking-tight">Farm Emergency Line</h1>
+            <p className="text-xs text-muted-foreground">Maharashtra · 108</p>
+          </div>
+        </div>
+        <nav className="flex gap-0.5 rounded-full border bg-card/80 p-1 shadow-sm backdrop-blur" aria-label="Language">
+          {(LANGS as Lang[]).map((l) => (
+            <button
+              key={l}
+              onClick={() => {
+                reset();
+                setLang(l);
+              }}
+              aria-pressed={l === lang}
+              className={cn(
+                "min-h-9 rounded-full px-3.5 text-sm transition-all",
+                l === lang ? "bg-[oklch(0.255_0.03_135)] font-semibold text-[oklch(0.97_0.012_85)] shadow" : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              {LANG_LABEL[l]}
+            </button>
+          ))}
+        </nav>
+      </header>
+
+      <main
+        className={cn(
+          "relative z-10 mx-auto flex min-h-0 w-full flex-1 flex-col px-4 sm:px-6",
+          started ? "max-w-5xl lg:grid lg:grid-cols-[320px_1fr] lg:gap-8" : "max-w-xl"
+        )}
+      >
+        {/* ---- left: orb, status, tiles ---- */}
+        <section className={cn("flex flex-col items-center", started ? "gap-3 py-3 lg:sticky lg:top-0 lg:justify-center lg:py-8" : "gap-5 pt-6 pb-4 sm:pt-10")}>
+          {!started && ui && (
+            <div className="text-center">
+              <h2 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{ui.headline}</h2>
+              <p className="mx-auto mt-2 max-w-sm text-base text-pretty text-muted-foreground">{ui.lead}</p>
+            </div>
+          )}
+
+          <button
+            onClick={start}
+            disabled={!flow || running}
+            aria-label={micLabel}
+            className={cn(
+              "group relative grid shrink-0 place-items-center rounded-full outline-none transition-all duration-500 focus-visible:ring-4 focus-visible:ring-ring/40 disabled:cursor-default",
+              started ? "size-28 lg:size-52" : "size-52 sm:size-60"
+            )}
+          >
+            {!running && <span aria-hidden className="absolute inset-[-10px] rounded-full border-2 border-primary/25 motion-safe:animate-[ping_2.4s_ease-out_infinite]" />}
+            <div className={cn("absolute inset-0 transition-opacity duration-500", orbLoaded && !orbFailed ? "opacity-0" : "opacity-100")}>
+              <OrbFallback state={status} />
+            </div>
+            {!orbFailed && (
+              <div className="absolute inset-0">
+                <Suspense fallback={null}>
+                  <Persona state={status} variant={ORB} className="size-full" onLoad={() => setOrbLoaded(true)} onLoadError={() => setOrbFailed(true)} />
+                </Suspense>
+              </div>
+            )}
+            {!running && (
+              <span className="relative grid size-[72px] place-items-center rounded-full bg-[oklch(0.255_0.03_135)] text-[oklch(0.97_0.012_85)] shadow-xl ring-4 ring-white/40 transition-transform group-hover:scale-105 group-active:scale-95">
+                <MicIcon className="size-8" />
+              </span>
+            )}
+          </button>
+
+          <StatusPill status={status} label={micLabel} interim={interim} listening={ui?.listening} />
+
+          {!canListen && ui && <p className="text-center text-sm text-destructive">{ui.notSupported}</p>}
+
+          {!started && ui && (
+            <div className="w-full">
+              <p className="mb-2 text-center text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">{ui.orTap}</p>
+              <div className="grid grid-cols-5 gap-2">
+                {EMERGENCIES.map((e) => (
+                  <button
+                    key={e}
+                    onClick={() => send(PHRASE[lang][e])}
+                    className="flex flex-col items-center gap-1.5 rounded-2xl border bg-card/90 px-1 py-3 shadow-[0_1px_0_oklch(0_0_0/0.04)] transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md active:translate-y-0 active:scale-[0.98]"
+                  >
+                    <span className="text-[28px] leading-none" aria-hidden>
+                      {ICON[e]}
+                    </span>
+                    <span className="text-[13px] leading-tight font-medium text-balance">{ui.tiles[e]}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            {pack && !pack.reviewed && !started && (
+              <Badge variant="outline" className="border-dashed bg-card/60 font-normal text-muted-foreground">
+                {ui?.reviewNote}
+              </Badge>
+            )}
+            {!started && ui && (
+              <Badge variant="outline" className="bg-card/60 font-normal text-muted-foreground">
+                <WifiOffIcon className="size-3" />
+                {ui.offline}
+              </Badge>
+            )}
+            {!online && <Badge variant="destructive">offline</Badge>}
+          </div>
+        </section>
+
+        {/* ---- right: progress + conversation ---- */}
+        {started && (
+          <section className="flex min-h-0 flex-1 flex-col">
+            {ui && <Stepper steps={ui.steps} current={step} />}
+            <Conversation className="min-h-0 flex-1">
+              <ConversationContent className="gap-3 px-0 pt-3 pb-6">
+                {items.map((item) => (
+                  <FeedItem key={item.id} item={item} highlight={highlight} ui={ui} />
+                ))}
+              </ConversationContent>
+              <ConversationScrollButton />
+            </Conversation>
+          </section>
+        )}
+      </main>
+
+      <footer className="relative z-10 border-t bg-background/85 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur-md sm:px-6">
+        <div className="mx-auto flex max-w-xl flex-col gap-2">
+          <form
+            className="flex gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              send(typed);
+            }}
+          >
+            <input
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+              placeholder={ui?.typeHint}
+              aria-label="Type or dictate with Wispr Flow"
+              className="h-12 min-w-0 flex-1 rounded-2xl border bg-card px-4 text-base shadow-sm outline-none transition-shadow placeholder:text-muted-foreground/80 focus-visible:ring-4 focus-visible:ring-ring/25"
+            />
+            <Button type="submit" size="icon" className="size-12 rounded-2xl" aria-label={ui?.send}>
+              <SendIcon />
+            </Button>
+          </form>
+          <div className="flex gap-2">
+            <Button variant="outline" className="h-12 flex-1 rounded-2xl bg-card text-base" onClick={reset}>
+              <RotateCcwIcon />
+              {ui?.again}
+            </Button>
+            <Button asChild className="h-12 rounded-2xl bg-destructive px-6 text-lg font-bold text-white shadow-[0_8px_20px_-8px_oklch(0.52_0.2_27/0.8)] hover:bg-destructive/90">
+              <a href="tel:108">
+                <PhoneIcon />
+                108
+              </a>
+            </Button>
+          </div>
+          <p className="text-center text-[11px] text-muted-foreground">
+            First-aid text follows national guidelines (NCDC, MoHFW). It does not replace a doctor. In any doubt, call 108.
+          </p>
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+function StatusPill({ status, label, interim, listening }: { status: PersonaState; label?: string; interim: string; listening?: string }) {
+  const tone =
+    status === "listening"
+      ? "border-[var(--go)]/30 bg-[var(--go-bg)] text-[var(--go)]"
+      : status === "speaking"
+        ? "border-primary/30 bg-primary/10 text-primary"
+        : status === "thinking"
+          ? "border-border bg-muted text-muted-foreground"
+          : "border-border bg-card/80 text-foreground";
+  return (
+    <div className={cn("flex min-h-11 max-w-full items-center gap-2 rounded-full border px-4 py-2 text-base font-medium shadow-sm backdrop-blur transition-colors", tone)}>
+      {status === "listening" && (
+        <span className="flex h-4 items-end gap-[3px]" aria-hidden>
+          {[0, 1, 2, 3].map((i) => (
+            <span key={i} className="w-[3px] rounded-full bg-current motion-safe:animate-[bounce_0.9s_ease-in-out_infinite]" style={{ height: `${8 + (i % 2) * 6}px`, animationDelay: `${i * 0.12}s` }} />
+          ))}
+        </span>
+      )}
+      {status === "listening" ? (
+        interim ? <span className="truncate italic">{interim}</span> : <Shimmer>{listening ?? "…"}</Shimmer>
+      ) : (
+        <span className="truncate">{label}</span>
+      )}
+    </div>
+  );
+}
+
+function Stepper({ steps, current }: { steps: string[]; current: number }) {
+  return (
+    <ol className="flex items-center gap-1 overflow-x-auto pt-2 pb-1 text-xs">
+      {steps.map((s, i) => {
+        const done = i < current;
+        const now = i === current;
+        return (
+          <li key={s} className="flex shrink-0 items-center gap-1">
+            <span
+              className={cn(
+                "flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-medium transition-colors",
+                done && "border-transparent bg-[oklch(0.255_0.03_135)] text-[oklch(0.97_0.012_85)]",
+                now && "border-primary/40 bg-primary/10 text-primary",
+                !done && !now && "bg-card/70 text-muted-foreground"
+              )}
+            >
+              {done ? <CheckIcon className="size-3" /> : <span className="tabular-nums">{i + 1}</span>}
+              {s}
+            </span>
+            {i < steps.length - 1 && <span className={cn("h-px w-3", done ? "bg-foreground/40" : "bg-border")} />}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function FeedItem({ item, highlight, ui }: { item: Item; highlight: { id: number; index: number }; ui: UiText | undefined }) {
+  if (item.kind === "say") {
+    return (
+      <Message from="assistant">
+        <MessageContent className="text-[15px] leading-relaxed text-muted-foreground">{item.lines[0]}</MessageContent>
+      </Message>
+    );
+  }
+  if (item.kind === "heard") {
+    return (
+      <Message from="user">
+        <MessageContent className="rounded-2xl! bg-[oklch(0.255_0.03_135)]! text-base text-[oklch(0.97_0.012_85)]!">
+          <span className="text-[11px] uppercase tracking-wider opacity-60">
+            {ui?.heard}
+            {item.meta?.via === "typed" ? " · Wispr Flow / text" : " · voice"}
+          </span>
+          <span>“{item.lines[0]}”</span>
+        </MessageContent>
+      </Message>
+    );
+  }
+  if (item.kind === "badge") {
+    const e = item.meta?.emergency as keyof typeof ICON;
+    return (
+      <div className="flex justify-center py-1">
+        <span className="inline-flex items-center gap-2 rounded-full border bg-card px-4 py-2 text-base font-semibold shadow-sm">
+          <span aria-hidden>{ICON[e]}</span>
+          {item.lines[0]}
+        </span>
+      </div>
+    );
+  }
+  if (item.kind === "donot" || item.kind === "donow") {
+    const stop = item.kind === "donot";
+    return (
+      <div
+        className={cn(
+          "overflow-hidden rounded-3xl border shadow-sm",
+          stop ? "border-[var(--stop)]/20 bg-[var(--stop-bg)]" : "border-[var(--go)]/20 bg-[var(--go-bg)]"
+        )}
+      >
+        <div className={cn("flex items-center gap-2 px-5 py-3 text-sm font-bold uppercase tracking-[0.12em] text-white", stop ? "bg-[var(--stop)]" : "bg-[var(--go)]")}>
+          {stop ? <OctagonXIcon className="size-4" /> : <CircleCheckBigIcon className="size-4" />}
+          {item.title}
+        </div>
+        <ol className="flex flex-col gap-1 p-3">
+          {item.lines.map((line, i) => {
+            const now = highlight.id === item.id && highlight.index === i;
+            return (
+              <li
+                key={i}
+                className={cn(
+                  "flex gap-3 rounded-2xl px-3 py-2.5 text-[19px] leading-snug font-medium transition-all duration-300 sm:text-xl",
+                  now ? "bg-white shadow-sm" : "bg-transparent"
+                )}
+              >
+                <span
+                  className={cn(
+                    "mt-0.5 grid size-7 shrink-0 place-items-center rounded-full text-sm font-bold",
+                    stop ? "bg-[var(--stop)]/15 text-[var(--stop)]" : "bg-[var(--go)]/15 text-[var(--go)]",
+                    now && (stop ? "bg-[var(--stop)] text-white" : "bg-[var(--go)] text-white")
+                  )}
+                >
+                  {i + 1}
+                </span>
+                <span className="text-pretty">{line}</span>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    );
+  }
+  if (item.kind === "hospital") {
+    const h = item.meta?.hospital as { name: string; district: string } | undefined;
+    return (
+      <div className="rounded-3xl border bg-card p-5 shadow-sm">
+        <div className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
+          <HospitalIcon className="size-4" />
+          {item.title}
+        </div>
+        <p className="text-lg leading-snug font-semibold text-pretty">{item.lines[0]}</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Badge variant="secondary">{h?.district}</Badge>
+          <Badge variant="outline">{ui?.callConfirm}</Badge>
+        </div>
+      </div>
+    );
+  }
+  if (item.kind === "card108") {
+    return (
+      <div className="rounded-3xl bg-[oklch(0.255_0.03_135)] p-5 text-[oklch(0.97_0.012_85)] shadow-lg">
+        <div className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] opacity-70">
+          <MapPinIcon className="size-4" />
+          {item.title}
+        </div>
+        <p className="text-lg leading-snug font-semibold text-pretty">{item.lines[0]}</p>
+        <Button asChild className="mt-4 h-14 w-full rounded-2xl bg-destructive text-lg font-bold text-white hover:bg-destructive/90">
+          <a href="tel:108">
+            <PhoneIcon />
+            {ui?.call108}
+          </a>
+        </Button>
+      </div>
+    );
+  }
+  return null;
+}
