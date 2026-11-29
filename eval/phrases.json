@@ -303,6 +303,141 @@
       "text": "चावला काटा",
       "lang": "mr",
       "expect": null
+    },
+    {
+      "text": "सर में दर्द है",
+      "lang": "hi",
+      "expect": "general"
+    },
+    {
+      "text": "मुलाला खूप ताप आहे",
+      "lang": "mr",
+      "expect": "general"
+    },
+    {
+      "text": "bukhar aur ulti ho rahi hai",
+      "lang": "hi",
+      "expect": "general"
+    },
+    {
+      "text": "ತಲೆನೋವು ಇದೆ",
+      "lang": "kn",
+      "expect": "general"
+    },
+    {
+      "text": "छातीत खूप दुखतंय",
+      "lang": "mr",
+      "expect": "chest"
+    },
+    {
+      "text": "papa ke seene mein dard hai",
+      "lang": "hi",
+      "expect": "chest"
+    },
+    {
+      "text": "ಎದೆ ನೋವು",
+      "lang": "kn",
+      "expect": "chest"
+    },
+    {
+      "text": "आजोबांचं तोंड वाकडं झालं, लकवा",
+      "lang": "mr",
+      "expect": "stroke"
+    },
+    {
+      "text": "lakwa maar gaya",
+      "lang": "hi",
+      "expect": "stroke"
+    },
+    {
+      "text": "विळ्याने कापलं, खूप रक्त येतंय",
+      "lang": "mr",
+      "expect": "bleeding"
+    },
+    {
+      "text": "bahut khoon beh raha hai",
+      "lang": "hi",
+      "expect": "bleeding"
+    },
+    {
+      "text": "ರಕ್ತ ಬರುತ್ತಿದೆ",
+      "lang": "kn",
+      "expect": "bleeding"
+    },
+    {
+      "text": "गरम पाण्याने हात भाजला",
+      "lang": "mr",
+      "expect": "burn"
+    },
+    {
+      "text": "bachcha jal gaya",
+      "lang": "hi",
+      "expect": "burn"
+    },
+    {
+      "text": "ಬೆಂಕಿಯಿಂದ ಸುಟ್ಟು ಹೋಯಿತು",
+      "lang": "kn",
+      "expect": "burn"
+    },
+    {
+      "text": "झाडावरून पडला, पायाचं हाड मोडलं",
+      "lang": "mr",
+      "expect": "fracture"
+    },
+    {
+      "text": "haddi toot gayi",
+      "lang": "hi",
+      "expect": "fracture"
+    },
+    {
+      "text": "मुलगा विहिरीत बुडाला",
+      "lang": "mr",
+      "expect": "drowning"
+    },
+    {
+      "text": "नदी में डूब गया",
+      "lang": "hi",
+      "expect": "drowning"
+    },
+    {
+      "text": "पंपाचा करंट लागला",
+      "lang": "mr",
+      "expect": "shock"
+    },
+    {
+      "text": "bijli ka jhatka laga",
+      "lang": "hi",
+      "expect": "shock"
+    },
+    {
+      "text": "त्याला आकडी आली",
+      "lang": "mr",
+      "expect": "seizure"
+    },
+    {
+      "text": "mirgi ka daura pada",
+      "lang": "hi",
+      "expect": "seizure"
+    },
+    {
+      "text": "श्वास घेता येत नाही",
+      "lang": "mr",
+      "expect": "breathing"
+    },
+    {
+      "text": "सांस नहीं ले पा रहा",
+      "lang": "hi",
+      "expect": "breathing"
+    },
+    {
+      "text": "बायकोला बाळंतपणाच्या कळा सुरू झाल्या",
+      "lang": "mr",
+      "expect": "labour"
+    },
+    {
+      "text": "delivery ka dard shuru",
+      "lang": "hi",
+      "expect": "labour"
     }
   ]
 }

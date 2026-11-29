@@ -63,7 +63,9 @@ function hasEnding(tok, kw) {
 }
 
 // True when keyword `kw` (already normalised) appears in the normalised text.
-export function hasWord(normText, tokens, kw) {
+// `known` holds tokens that are themselves keywords: they are matched exactly
+// and never stretched by spelling slack to a different word ("saanp" is not "saans").
+export function hasWord(normText, tokens, kw, known) {
   if (!kw) return false;
   if (kw.includes(" ")) return ` ${normText} `.includes(` ${kw} `);
   const kwLen = [...kw].length;
@@ -71,7 +73,7 @@ export function hasWord(normText, tokens, kw) {
   for (const tok of tokens) {
     if (tok === kw) return true;
     if (kwLen >= 3 && hasEnding(tok, kw)) return true;
-    if (slips && editDistance(tok, kw, slips) <= slips) return true;
+    if (slips && !known?.has(tok) && editDistance(tok, kw, slips) <= slips) return true;
   }
   return false;
 }
@@ -86,7 +88,10 @@ export function prepareKeywords(raw) {
   const seen = new Map();
   for (const groups of Object.values(emergencies)) for (const w of groups.weak) seen.set(w, (seen.get(w) || 0) + 1);
   for (const groups of Object.values(emergencies)) groups.own = groups.weak.filter((w) => seen.get(w) === 1);
+  const all = new Set();
+  for (const groups of Object.values(emergencies)) for (const w of [...groups.strong, ...groups.weak]) if (!w.includes(" ")) all.add(w);
   return {
+    all,
     priority: raw.priority,
     ignore: new Set(prep(raw.ignore)),
     emergencies,
@@ -105,8 +110,8 @@ export function matchEmergency(text, kw) {
   const heard = new Set();
 
   for (const [id, groups] of Object.entries(kw.emergencies)) {
-    const strong = groups.strong.filter((w) => hasWord(norm, tokens, w));
-    const weak = groups.weak.filter((w) => hasWord(norm, tokens, w));
+    const strong = groups.strong.filter((w) => hasWord(norm, tokens, w, kw.all));
+    const weak = groups.weak.filter((w) => hasWord(norm, tokens, w, kw.all));
     const own = groups.own.filter((w) => weak.includes(w));
     strong.forEach((w) => heard.add(w));
     if (strong.length || weak.length) found.push({ id, strong: strong.length, weak: weak.length, own: own.length });
@@ -116,9 +121,11 @@ export function matchEmergency(text, kw) {
   let candidates = found.filter((f) => f.strong > 0 || f.own >= 2);
   if (!candidates.length) {
     // Only describing words. Accept when they point to a single emergency
-    // (e.g. "chakkar yeun padla" is heat), not when they are shared ("chavla").
+    // ("chakkar yeun padla" is heat), not when they are shared ("chavla").
+    const ownOnly = found.filter((f) => f.own > 0);
     const weakOnly = found.filter((f) => f.weak > 0);
-    if (weakOnly.length === 1) candidates = weakOnly;
+    if (ownOnly.length === 1) candidates = ownOnly;
+    else if (weakOnly.length === 1) candidates = weakOnly;
   }
 
   const rank = (id) => {

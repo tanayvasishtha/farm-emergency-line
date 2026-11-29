@@ -52,14 +52,28 @@ type OrbVariant = "opal" | "mana" | "halo" | "glint" | "command" | "obsidian";
 
 const ORB = (new URLSearchParams(window.location.search).get("orb") as OrbVariant) || "opal";
 const LANG_LABEL: Record<Lang, string> = { mr: "मराठी", hi: "हिंदी", kn: "ಕನ್ನಡ" };
-const EMERGENCIES = ["snake", "scorpion", "pesticide", "dog", "heat"] as const;
-const ICON: Record<(typeof EMERGENCIES)[number], string> = { snake: "🐍", scorpion: "🦂", pesticide: "🧪", dog: "🐕", heat: "☀️" };
+// Ten big tiles on the home screen; every other emergency is reached by voice.
+const TILES = ["snake", "scorpion", "pesticide", "dog", "heat", "chest", "bleeding", "burn", "fracture", "general"] as const;
+const ICON: Record<string, string> = {
+  snake: "🐍", scorpion: "🦂", pesticide: "🧪", dog: "🐕", heat: "☀️",
+  chest: "❤️", stroke: "🧠", bleeding: "🩸", burn: "🔥", fracture: "🦴",
+  drowning: "🌊", shock: "⚡", seizure: "🌀", breathing: "💨", labour: "🤰", general: "🤒",
+};
 
 // One tap sends a full sentence, exactly as if it had been spoken.
 const PHRASE: Record<Lang, Record<string, string>> = {
-  mr: { snake: "साप चावला", scorpion: "विंचू चावला", pesticide: "फवारणीचं औषध पिलं", dog: "कुत्रा चावला", heat: "उन्हात चक्कर येऊन पडला" },
-  hi: { snake: "सांप ने काटा", scorpion: "बिच्छू ने काटा", pesticide: "कीटनाशक दवाई पी ली", dog: "कुत्ते ने काटा", heat: "धूप में चक्कर आकर गिर गया" },
-  kn: { snake: "ಹಾವು ಕಚ್ಚಿದೆ", scorpion: "ಚೇಳು ಕುಟುಕಿತು", pesticide: "ಕೀಟನಾಶಕ ಕುಡಿದ", dog: "ನಾಯಿ ಕಚ್ಚಿದೆ", heat: "ಬಿಸಿಲಿನಲ್ಲಿ ತಲೆ ಸುತ್ತು ಬಂದು ಬಿದ್ದ" },
+  mr: {
+    snake: "साप चावला", scorpion: "विंचू चावला", pesticide: "फवारणीचं औषध पिलं", dog: "कुत्रा चावला", heat: "उन्हात चक्कर येऊन पडला",
+    chest: "छातीत खूप दुखतंय", bleeding: "खूप रक्त येतंय", burn: "हात भाजला", fracture: "पडला, हाड मोडलं", general: "खूप ताप आहे",
+  },
+  hi: {
+    snake: "सांप ने काटा", scorpion: "बिच्छू ने काटा", pesticide: "कीटनाशक दवाई पी ली", dog: "कुत्ते ने काटा", heat: "धूप में चक्कर आकर गिर गया",
+    chest: "सीने में बहुत दर्द है", bleeding: "बहुत खून बह रहा है", burn: "हाथ जल गया", fracture: "गिर गया, हड्डी टूटी", general: "तेज़ बुखार है",
+  },
+  kn: {
+    snake: "ಹಾವು ಕಚ್ಚಿದೆ", scorpion: "ಚೇಳು ಕುಟುಕಿತು", pesticide: "ಕೀಟನಾಶಕ ಕುಡಿದ", dog: "ನಾಯಿ ಕಚ್ಚಿದೆ", heat: "ಬಿಸಿಲಿನಲ್ಲಿ ತಲೆ ಸುತ್ತು ಬಂದು ಬಿದ್ದ",
+    chest: "ಎದೆ ನೋವು ಇದೆ", bleeding: "ತುಂಬಾ ರಕ್ತ ಬರುತ್ತಿದೆ", burn: "ಕೈ ಸುಟ್ಟಿದೆ", fracture: "ಬಿದ್ದು ಮೂಳೆ ಮುರಿದಿದೆ", general: "ತುಂಬಾ ಜ್ವರ ಇದೆ",
+  },
 };
 
 const STEP_OF: Partial<Record<Kind, number>> = { badge: 0, donot: 1, donow: 2, hospital: 3, card108: 4 };
@@ -125,10 +139,19 @@ export default function Line() {
     });
   }, [data]);
 
-  // Fetch this language's recorded clips in the background so the service worker
-  // caches them and the advice still plays with no signal later.
+  // Fetch recorded clips in the background so the service worker caches them
+  // and the advice still plays with no signal later.
   useEffect(() => {
-    const urls = Object.values((data?.clips as Record<string, Record<string, string>> | undefined)?.[lang] ?? {});
+    // Only the prompts and the five farm emergencies (about 1 MB); the rest load
+    // when needed, so a first visit on mobile data stays light.
+    const clips = (data?.clips as Record<string, Record<string, string>> | undefined)?.[lang] ?? {};
+    const p = data?.packs[lang];
+    const texts: string[] = p ? [...Object.values(p.say as Record<string, string>)] : [];
+    for (const e of ["snake", "scorpion", "pesticide", "dog", "heat"]) {
+      const em = p?.emergencies[e];
+      if (em) texts.push(...em.do_not, ...em.do_now);
+    }
+    const urls = texts.map((t) => clips[t]).filter(Boolean);
     if (!urls.length || !("serviceWorker" in navigator)) return;
     const t = window.setTimeout(() => urls.forEach((u) => fetch(u).catch(() => {})), 4000);
     return () => window.clearTimeout(t);
@@ -211,7 +234,7 @@ export default function Line() {
       <main
         className={cn(
           "relative z-10 mx-auto flex min-h-0 w-full flex-1 flex-col px-4 sm:px-6",
-          started ? "max-w-5xl lg:grid lg:grid-cols-[320px_1fr] lg:gap-8" : "max-w-xl overflow-y-auto"
+          started ? "max-w-5xl lg:grid lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-8" : "max-w-xl overflow-y-auto"
         )}
       >
         {/* ---- left: orb, status, tiles ---- */}
@@ -265,11 +288,11 @@ export default function Line() {
             <div className="w-full">
               <p className="mb-2 text-center text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">{ui.orTap}</p>
               <div className="grid grid-cols-5 gap-2">
-                {EMERGENCIES.map((e) => (
+                {TILES.map((e) => (
                   <button
                     key={e}
                     onClick={() => send(PHRASE[lang][e])}
-                    className="flex flex-col items-center gap-1.5 rounded-2xl border bg-card/90 px-1 py-3 shadow-[0_1px_0_oklch(0_0_0/0.04)] transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md active:translate-y-0 active:scale-[0.98]"
+                    className="flex min-h-[84px] flex-col items-center justify-center gap-1.5 rounded-2xl border bg-card/90 px-1 py-2.5 shadow-[0_1px_0_oklch(0_0_0/0.04)] transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md active:translate-y-0 active:scale-[0.98]"
                   >
                     <span className="text-[28px] leading-none" aria-hidden>
                       {ICON[e]}
@@ -299,7 +322,7 @@ export default function Line() {
 
         {/* ---- right: progress + conversation ---- */}
         {started && (
-          <section className="flex min-h-0 flex-1 flex-col">
+          <section className="flex min-h-0 min-w-0 flex-1 flex-col">
             {ui && <Stepper steps={ui.steps} current={step} />}
             <Conversation className="min-h-0 flex-1">
               <ConversationContent className="gap-3 px-0 pt-3 pb-6">
@@ -430,7 +453,7 @@ function FeedItem({ item, highlight, ui }: { item: Item; highlight: { id: number
     );
   }
   if (item.kind === "badge") {
-    const e = item.meta?.emergency as keyof typeof ICON;
+    const e = item.meta?.emergency as string;
     return (
       <div className="flex justify-center py-1">
         <span className="inline-flex items-center gap-2 rounded-full border bg-card px-4 py-2 text-base font-semibold shadow-sm">

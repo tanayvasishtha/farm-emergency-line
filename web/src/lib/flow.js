@@ -1,6 +1,7 @@
 // Farm Emergency Line: the voice flow, independent of the UI.
 // greet -> listen -> match -> confirm -> "do not" -> "do now" -> hospital -> 108 card.
-// Two failed listens in a row always end in the 108 card.
+// Two silent listens in a row end in the 108 card. Speech that names no known
+// emergency, even after one clarifying question, gets the general health triage.
 //
 // The UI passes callbacks:
 //   ui.status("idle" | "listening" | "speaking" | "thinking")
@@ -36,6 +37,7 @@ export async function loadData() {
 
 const fill = (tpl, vars) => tpl.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? "");
 const MAX_HOSPITAL_KM = 120;
+const GENERAL = { primary: "general", secondary: null, ranked: ["general"], heard: [] };
 
 // ?at=17.45,73.40 sets a fixed location, for demos and judges outside Maharashtra.
 const DEMO_AT = (() => {
@@ -112,7 +114,9 @@ export function createFlow(data, ui) {
           await say(p.say.askWhich, id);
           continue;
         }
-        return null;
+        // Heard something, but not one of the named emergencies: give the
+        // general health triage (danger signs, PHC, 104) rather than nothing.
+        return GENERAL;
       }
       if (attempt === 1) await say(p.say.notHeard, id);
     }
@@ -199,8 +203,8 @@ export function createFlow(data, ui) {
         await say(p.say.askWhich, id);
         const again = await hear(id, { maxMs: 6000 });
         const m2 = again ? matchEmergency(again.text, data.kw) : null;
-        if (!m2?.primary) return await giveUpTo108(id);
-        match = m2;
+        if (!again?.text) return await giveUpTo108(id);
+        match = m2?.primary ? m2 : GENERAL;
       }
 
       const eid = match.primary;

@@ -19,5 +19,49 @@
   "heat": {
     "needs": "any",
     "source": "NCDC National Action Plan on Heat Related Illnesses (2021): move to shade, cool the body, fluids only if conscious"
+  },
+  "chest": {
+    "needs": "has_icu",
+    "source": "Indian Red Cross Society first aid manual: suspected heart attack (rest, loosen clothing, urgent transport)"
+  },
+  "stroke": {
+    "needs": "has_icu",
+    "source": "MoHFW / NPCDCS stroke awareness (face, arm, speech, time): note the onset time, urgent transport"
+  },
+  "bleeding": {
+    "needs": "any",
+    "source": "Indian Red Cross Society first aid manual: severe bleeding (direct pressure, do not remove soaked dressings)"
+  },
+  "burn": {
+    "needs": "any",
+    "source": "NDMA / Indian Red Cross first aid for burns: cool running water for 20 minutes, no pastes or ice"
+  },
+  "fracture": {
+    "needs": "any",
+    "source": "Indian Red Cross Society first aid manual: fractures and spinal injury (immobilise, do not straighten)"
+  },
+  "drowning": {
+    "needs": "has_icu",
+    "source": "NDMA drowning safety; Indian Resuscitation Council hands-only CPR for bystanders"
+  },
+  "shock": {
+    "needs": "has_icu",
+    "source": "NDMA / Indian Red Cross first aid for electric shock: cut the power first, then hands-only CPR"
+  },
+  "seizure": {
+    "needs": "any",
+    "source": "Indian Epilepsy Association / NCDC seizure first aid: nothing in the mouth, recovery position, 5-minute rule"
+  },
+  "breathing": {
+    "needs": "has_icu",
+    "source": "Indian Red Cross Society first aid manual: choking (back blows) and breathing difficulty"
+  },
+  "labour": {
+    "needs": "any",
+    "source": "MoHFW Janani Shishu Suraksha Karyakram: free transport (102/108) and care in government facilities"
+  },
+  "general": {
+    "needs": "any",
+    "source": "MoHFW danger signs for referral; 104 state health helpline for free doctor advice"
   }
 }

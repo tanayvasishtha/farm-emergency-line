@@ -1,11 +1,22 @@
 {
   "_note": "Words that point to each emergency, in Marathi, Hindi and Kannada script plus common romanised spellings. 'Bite' verbs are shared across snake and dog, so they carry a low weight and only the subject word decides. Add words here; no code change needed.",
   "priority": [
+    "breathing",
+    "chest",
+    "stroke",
+    "drowning",
+    "shock",
+    "bleeding",
     "pesticide",
     "snake",
+    "seizure",
+    "labour",
+    "burn",
     "heat",
     "scorpion",
-    "dog"
+    "fracture",
+    "dog",
+    "general"
   ],
   "emergencies": {
     "snake": {
@@ -169,11 +180,23 @@
       "weak": [
         "चावला",
         "चावलं",
+        "डसला",
+        "डसलं",
         "काटा",
+        "काट",
+        "डसा",
         "ಕಚ್ಚಿತು",
+        "ಕಚ್ಚಿದೆ",
         "chavla",
+        "chawla",
+        "dasla",
         "kaata",
-        "bite"
+        "kata",
+        "kaat",
+        "dasa",
+        "bite",
+        "kachitu",
+        "kachchitu"
       ]
     },
     "heat": {
@@ -218,6 +241,358 @@
         "behosh",
         "biddu",
         "faint"
+      ]
+    },
+    "chest": {
+      "strong": [
+        "छाती",
+        "छातीत",
+        "सीना",
+        "सीने",
+        "हृदय",
+        "हार्ट",
+        "ಎದೆ",
+        "ಹೃದಯ",
+        "chhati",
+        "chhatit",
+        "seena",
+        "seene",
+        "heart",
+        "hriday"
+      ],
+      "weak": [
+        "दुखतं",
+        "दुखत",
+        "दुखणं",
+        "दर्द",
+        "कळ",
+        "ನೋವು",
+        "dard",
+        "dukhat",
+        "pain"
+      ]
+    },
+    "stroke": {
+      "strong": [
+        "लकवा",
+        "अर्धांगवायू",
+        "पक्षाघात",
+        "ಪಾರ್ಶ್ವವಾಯು",
+        "ಲಕ್ವಾ",
+        "lakwa",
+        "lakva",
+        "paralysis",
+        "stroke",
+        "tond vakda",
+        "muh tedha",
+        "मुंह टेढ़ा",
+        "तोंड वाकडं"
+      ],
+      "weak": [
+        "वाकडं",
+        "टेढ़ा",
+        "बोलता येत नाही",
+        "बोल नहीं पा रहा",
+        "ವಾಲಿದೆ"
+      ]
+    },
+    "bleeding": {
+      "strong": [
+        "रक्त",
+        "खून",
+        "रक्तस्त्राव",
+        "ರಕ್ತ",
+        "rakt",
+        "khoon",
+        "khun",
+        "bleeding",
+        "blood"
+      ],
+      "weak": [
+        "कापलं",
+        "कापला",
+        "जखम",
+        "घाव",
+        "कुऱ्हाड",
+        "विळा",
+        "दरांती",
+        "ಕತ್ತರಿಸಿ",
+        "ಗಾಯ",
+        "kapla",
+        "cut",
+        "ghav",
+        "jakham"
+      ]
+    },
+    "burn": {
+      "strong": [
+        "भाजलं",
+        "भाजला",
+        "भाजली",
+        "भाजले",
+        "जल गया",
+        "जल गई",
+        "जल गयी",
+        "जला",
+        "जली",
+        "आग",
+        "ಸುಟ್ಟ",
+        "ಸುಟ್ಟು",
+        "ಬೆಂಕಿ",
+        "bhajla",
+        "bhajle",
+        "bhajli",
+        "jal gaya",
+        "jal gayi",
+        "burn",
+        "aag"
+      ],
+      "weak": [
+        "गरम पाणी",
+        "गरम पानी",
+        "तेल",
+        "चूल",
+        "चूल्हा",
+        "ಒಲೆ",
+        "chul"
+      ]
+    },
+    "fracture": {
+      "strong": [
+        "हाड",
+        "हाडं",
+        "हड्डी",
+        "फ्रॅक्चर",
+        "फ्रैक्चर",
+        "मोडलं",
+        "मोडला",
+        "ಮೂಳೆ",
+        "ಮುರಿದ",
+        "ಮುರಿದಿದೆ",
+        "haad",
+        "haddi",
+        "fracture",
+        "broken",
+        "modla"
+      ],
+      "weak": [
+        "पडला",
+        "पडली",
+        "गिरा",
+        "गिर",
+        "ಬಿದ್ದ",
+        "padla",
+        "gira",
+        "fall",
+        "झाडावरून",
+        "पेड़ से",
+        "मान",
+        "पाठ",
+        "कमर",
+        "ಬೆನ್ನು"
+      ]
+    },
+    "drowning": {
+      "strong": [
+        "बुडाला",
+        "बुडाली",
+        "बुडत",
+        "डूब",
+        "डूबा",
+        "डूबी",
+        "ಮುಳುಗಿ",
+        "ಮುಳುಗಿದ",
+        "budala",
+        "budali",
+        "doob",
+        "dooba",
+        "drown",
+        "drowning"
+      ],
+      "weak": [
+        "पाणी",
+        "पानी",
+        "नदी",
+        "तलाव",
+        "तालाब",
+        "विहीर",
+        "विहिरीत",
+        "कुआं",
+        "कुएं",
+        "ನೀರು",
+        "ಬಾವಿ",
+        "pani",
+        "nadi",
+        "vihir",
+        "kuan"
+      ]
+    },
+    "shock": {
+      "strong": [
+        "करंट",
+        "शॉक",
+        "वीज",
+        "बिजली",
+        "ವಿದ್ಯುತ್",
+        "ಕರೆಂಟ್",
+        "ಶಾಕ್",
+        "current",
+        "karant",
+        "karent",
+        "shock",
+        "bijli",
+        "vij"
+      ],
+      "weak": [
+        "तार",
+        "वायर",
+        "पंप",
+        "मोटर",
+        "ತಂತಿ",
+        "wire",
+        "taar",
+        "pump",
+        "motor"
+      ]
+    },
+    "seizure": {
+      "strong": [
+        "फिट",
+        "आकडी",
+        "मिर्गी",
+        "दौरा",
+        "झटके",
+        "ಫಿಟ್ಸ್",
+        "ಮೂರ್ಛೆ",
+        "ಸೆಳೆತ",
+        "fit",
+        "fits",
+        "aakdi",
+        "akdi",
+        "mirgi",
+        "daura",
+        "seizure",
+        "jhatke"
+      ],
+      "weak": [
+        "तोंडाला फेस",
+        "मुंह से झाग",
+        "ಬಾಯಲ್ಲಿ ನೊರೆ"
+      ]
+    },
+    "breathing": {
+      "strong": [
+        "श्वास",
+        "सांस",
+        "साँस",
+        "दम",
+        "गुदमर",
+        "ಉಸಿರು",
+        "ಉಸಿರಾಟ",
+        "saans",
+        "sans",
+        "swas",
+        "shwas",
+        "choke",
+        "choking",
+        "breath",
+        "breathing"
+      ],
+      "weak": [
+        "घास अडकला",
+        "अटका",
+        "अडकला",
+        "घसा",
+        "गला",
+        "ಗಂಟಲು",
+        "ಸಿಕ್ಕಿದೆ",
+        "gala",
+        "ghasa"
+      ]
+    },
+    "labour": {
+      "strong": [
+        "बाळंतपण",
+        "प्रसूती",
+        "प्रसव",
+        "कळा",
+        "डिलिव्हरी",
+        "डिलीवरी",
+        "गर्भवती",
+        "गरोदर",
+        "ಹೆರಿಗೆ",
+        "ಗರ್ಭಿಣಿ",
+        "delivery",
+        "pregnant",
+        "garbhvati",
+        "garodar",
+        "prasav",
+        "labour",
+        "labor"
+      ],
+      "weak": [
+        "पोटात दुखतं",
+        "पेट में दर्द",
+        "बाळ",
+        "बच्चा होने"
+      ]
+    },
+    "general": {
+      "strong": [
+        "ताप",
+        "बुखार",
+        "ज्वर",
+        "सर्दी",
+        "खोकला",
+        "खांसी",
+        "जुलाब",
+        "दस्त",
+        "सिरदर्द",
+        "डोकेदुखी",
+        "ಜ್ವರ",
+        "ಕೆಮ್ಮು",
+        "ಭೇದಿ",
+        "ತಲೆನೋವು",
+        "fever",
+        "bukhar",
+        "taap",
+        "khansi",
+        "khokla",
+        "julab",
+        "dast",
+        "headache"
+      ],
+      "weak": [
+        "उलटी",
+        "उल्टी",
+        "ವಾಂತಿ",
+        "सर",
+        "सिर",
+        "डोकं",
+        "ತಲೆ",
+        "पोट",
+        "पेट",
+        "ಹೊಟ್ಟೆ",
+        "ulti",
+        "sar",
+        "sir",
+        "pet",
+        "pot",
+        "dokha",
+        "doka",
+        "bimar",
+        "बीमार",
+        "आजारी",
+        "ಕಾಯಿಲೆ",
+        "दुखतं",
+        "दुखत",
+        "दुखणं",
+        "दर्द",
+        "कळ",
+        "ನೋವು",
+        "dard",
+        "dukhat",
+        "pain"
       ]
     }
   },
@@ -308,5 +683,6 @@
     "vishnu",
     "विष्णू"
   ],
-  "_note_ignore": "Words skipped before matching because a keyword is their prefix (davakhana = clinic, nagar = town, sapadla = found)."
+  "_note_ignore": "Words skipped before matching because a keyword is their prefix (davakhana = clinic, nagar = town, sapadla = found).",
+  "_note_bite": "Bite words (chavla, kaata, dasla) are shared by snake and dog on purpose: a bite with no animal named is asked about, never guessed."
 }
