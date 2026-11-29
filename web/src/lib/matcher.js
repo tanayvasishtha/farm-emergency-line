@@ -1,0 +1,127 @@
+// Decides which emergency a spoken sentence is about. Pure functions, no DOM,
+// so the same code runs in the browser and in the Node eval script.
+//
+// Rules:
+// - Text and keywords are normalised the same way (case, nukta, anusvara, punctuation).
+// - A "strong" word names the emergency (saap, vinchu, aushadh). A "weak" word only
+//   describes it (chavla, padla). An emergency needs at least one strong word,
+//   except when weak words point to exactly one emergency.
+// - Several emergencies in one sentence are ordered by a fixed danger priority.
+// - Spelling slips are tolerated with a small edit distance on longer words.
+
+const STRIP = /[़ँंः಼ಂಃ‌‍]/g; // nukta, anusvara, chandrabindu, visarga, ZWJ/ZWNJ
+const PUNCT = /[.,!?;:"'()\[\]{}।॥\-_/\\|]+/g;
+
+export function normalize(text) {
+  return String(text || "")
+    .normalize("NFC")
+    .toLowerCase()
+    .replace(STRIP, "")
+    .replace(PUNCT, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export function editDistance(a, b, max = 2) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    let rowMin = i;
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+      rowMin = Math.min(rowMin, cur[j]);
+    }
+    if (rowMin > max) return max + 1;
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+function allowedSlips(word) {
+  const n = [...word].length;
+  if (n >= 7) return 2;
+  if (n >= 4) return 1;
+  return 0;
+}
+
+// True when keyword `kw` (already normalised) appears in the normalised text.
+export function hasWord(normText, tokens, kw) {
+  if (!kw) return false;
+  if (kw.includes(" ")) return ` ${normText} `.includes(` ${kw} `);
+  const kwLen = [...kw].length;
+  for (const tok of tokens) {
+    if (tok === kw) return true;
+    // Suffixes: सापाने, kutryane, ಹಾವಿನಿಂದ start with the base word.
+    if (kwLen >= 3 && tok.startsWith(kw)) return true;
+    const slips = allowedSlips(kw);
+    if (slips && editDistance(tok, kw, slips) <= slips) return true;
+  }
+  return false;
+}
+
+export function prepareKeywords(raw) {
+  const prep = (list) => [...new Set((list || []).map(normalize).filter(Boolean))];
+  const emergencies = {};
+  for (const [id, groups] of Object.entries(raw.emergencies)) {
+    emergencies[id] = { strong: prep(groups.strong), weak: prep(groups.weak) };
+  }
+  return {
+    priority: raw.priority,
+    ignore: new Set(prep(raw.ignore)),
+    emergencies,
+    yes: prep(raw.yes),
+    no: prep(raw.no),
+    repeat: prep(raw.repeat),
+    next: prep(raw.next),
+  };
+}
+
+// Returns { primary, secondary, ranked, heard } or primary = null when nothing matched.
+export function matchEmergency(text, kw) {
+  const tokens = normalize(text).split(" ").filter((t) => t && !kw.ignore.has(t));
+  const norm = tokens.join(" ");
+  const found = [];
+  const heard = new Set();
+
+  for (const [id, groups] of Object.entries(kw.emergencies)) {
+    const strong = groups.strong.filter((w) => hasWord(norm, tokens, w));
+    const weak = groups.weak.filter((w) => hasWord(norm, tokens, w));
+    strong.forEach((w) => heard.add(w));
+    if (strong.length || weak.length) found.push({ id, strong: strong.length, weak: weak.length });
+  }
+
+  let candidates = found.filter((f) => f.strong > 0);
+  if (!candidates.length) {
+    // Only describing words. Accept when they point to a single emergency
+    // (e.g. "chakkar yeun padla" is heat), not when they are shared ("chavla").
+    const weakOnly = found.filter((f) => f.weak > 0);
+    if (weakOnly.length === 1) candidates = weakOnly;
+  }
+
+  const rank = (id) => {
+    const i = kw.priority.indexOf(id);
+    return i === -1 ? 99 : i;
+  };
+  candidates.sort((a, b) => rank(a.id) - rank(b.id));
+
+  return {
+    primary: candidates[0]?.id ?? null,
+    secondary: candidates[1]?.id ?? null,
+    ranked: candidates.map((c) => c.id),
+    heard: [...heard],
+  };
+}
+
+// Short replies at the confirm step and voice commands during instructions.
+export function matchReply(text, kw) {
+  const norm = normalize(text);
+  const tokens = norm.split(" ").filter(Boolean);
+  const any = (list) => list.some((w) => (w.includes(" ") ? hasWord(norm, tokens, w) : tokens.includes(w)));
+  if (any(kw.no)) return "no";
+  if (any(kw.repeat)) return "repeat";
+  if (any(kw.next)) return "next";
+  if (any(kw.yes)) return "yes";
+  return null;
+}

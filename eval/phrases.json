@@ -1,0 +1,61 @@
+{
+  "_note": "Seed set written by the builder to exercise the matcher: Devanagari and Kannada script as Chrome returns it, romanised text as typed, mixed language, spelling slips, two emergencies in one sentence, and sentences that should NOT match. Replace or extend with transcripts from real speakers in eval/recorded.json (same format).",
+  "phrases": [
+    { "text": "साप चावला", "lang": "mr", "expect": "snake" },
+    { "text": "माझ्या भावाला सापाने चावलं", "lang": "mr", "expect": "snake" },
+    { "text": "शेतात नाग डसला", "lang": "mr", "expect": "snake" },
+    { "text": "आईला घोणस चावला पायाला", "lang": "mr", "expect": "snake" },
+    { "text": "saap chavla payala", "lang": "mr", "expect": "snake" },
+    { "text": "isko saanp ne kaata", "lang": "hi", "expect": "snake" },
+    { "text": "मेरे बेटे को सांप ने काट लिया", "lang": "hi", "expect": "snake" },
+    { "text": "खेत में साँप ने डसा", "lang": "hi", "expect": "snake" },
+    { "text": "ನನ್ನ ತಮ್ಮನಿಗೆ ಹಾವು ಕಚ್ಚಿದೆ", "lang": "kn", "expect": "snake" },
+    { "text": "haavu kachitu", "lang": "kn", "expect": "snake" },
+    { "text": "snake ne kaata hospital kaha hai", "lang": "hi", "expect": "snake" },
+    { "text": "sap chawla lavkar sanga", "lang": "mr", "expect": "snake" },
+
+    { "text": "विंचू चावला", "lang": "mr", "expect": "scorpion" },
+    { "text": "मुलाला विंचवाने डंक मारला", "lang": "mr", "expect": "scorpion" },
+    { "text": "बिच्छू ने काट लिया", "lang": "hi", "expect": "scorpion" },
+    { "text": "bichhu ne dank maara", "lang": "hi", "expect": "scorpion" },
+    { "text": "ಚೇಳು ಕುಟುಕಿತು", "lang": "kn", "expect": "scorpion" },
+    { "text": "vinchu chavla haatala", "lang": "mr", "expect": "scorpion" },
+
+    { "text": "फवारणी करताना चक्कर आली आणि उलटी झाली", "lang": "mr", "expect": "pesticide" },
+    { "text": "त्याने कीटकनाशक प्यायलं", "lang": "mr", "expect": "pesticide" },
+    { "text": "औषध पिलं", "lang": "mr", "expect": "pesticide" },
+    { "text": "isne spray ki dawai pi li", "lang": "hi", "expect": "pesticide" },
+    { "text": "खेत में दवा छिड़कते समय बेहोश हो गया", "lang": "hi", "expect": "pesticide" },
+    { "text": "जहर पी लिया", "lang": "hi", "expect": "pesticide" },
+    { "text": "ಕೀಟನಾಶಕ ಕುಡಿದಿದ್ದಾನೆ", "lang": "kn", "expect": "pesticide" },
+    { "text": "aushadh pila", "lang": "mr", "expect": "pesticide" },
+    { "text": "phavarni karatana vaas lagla", "lang": "mr", "expect": "pesticide" },
+
+    { "text": "कुत्रा चावला", "lang": "mr", "expect": "dog" },
+    { "text": "मुलीला कुत्र्याने चावलं", "lang": "mr", "expect": "dog" },
+    { "text": "कुत्ते ने काट लिया", "lang": "hi", "expect": "dog" },
+    { "text": "gaon ke kutte ne kaata", "lang": "hi", "expect": "dog" },
+    { "text": "ನಾಯಿ ಕಚ್ಚಿದೆ", "lang": "kn", "expect": "dog" },
+    { "text": "kutra chawla", "lang": "mr", "expect": "dog" },
+
+    { "text": "उन्हात चक्कर येऊन पडला", "lang": "mr", "expect": "heat" },
+    { "text": "उष्माघात झाला", "lang": "mr", "expect": "heat" },
+    { "text": "धूप में गिर गया", "lang": "hi", "expect": "heat" },
+    { "text": "लू लग गई बेहोश है", "lang": "hi", "expect": "heat" },
+    { "text": "dhoop mein gir gaya", "lang": "hi", "expect": "heat" },
+    { "text": "ಬಿಸಿಲಿನಲ್ಲಿ ತಲೆ ಸುತ್ತು ಬಂದು ಬಿದ್ದ", "lang": "kn", "expect": "heat" },
+    { "text": "chakkar yeun padla", "lang": "mr", "expect": "heat" },
+
+    { "text": "साप चावला आणि तो उन्हात पडला", "lang": "mr", "expect": "snake", "expectSecond": "heat" },
+    { "text": "saanp chawla aur aushadh pila aur dhoop mein gir gaya", "lang": "hi", "expect": "pesticide", "expectSecond": "snake" },
+    { "text": "कुत्रा आणि साप दोघे होते, साप चावला", "lang": "mr", "expect": "snake", "expectSecond": "dog" },
+
+    { "text": "दवाखाना कुठे आहे", "lang": "mr", "expect": null },
+    { "text": "मला मदत पाहिजे", "lang": "mr", "expect": null },
+    { "text": "चावला", "lang": "mr", "expect": null },
+    { "text": "kaat liya jaldi aao", "lang": "hi", "expect": null },
+    { "text": "नगर मध्ये आहे", "lang": "mr", "expect": null },
+    { "text": "hello hello", "lang": "hi", "expect": null },
+    { "text": "", "lang": "mr", "expect": null }
+  ]
+}
