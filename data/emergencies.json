@@ -1,0 +1,23 @@
+{
+  "_note": "Shared facts per emergency. The words people hear live in data/packs/<lang>.json. 'needs' is the hospital column that must be 'yes' for the nearest-hospital pick; 'any' means the nearest government hospital.",
+  "snake": {
+    "needs": "has_asv",
+    "source": "National Snakebite Management Protocol, MoHFW / NCDC (2017); National Action Plan for Prevention and Control of Snakebite Envenoming (2024)"
+  },
+  "scorpion": {
+    "needs": "any",
+    "source": "MoHFW Standard Treatment Guidelines: scorpion sting (prazosin is stocked at PHC level in Maharashtra)"
+  },
+  "pesticide": {
+    "needs": "has_icu",
+    "source": "WHO first aid for pesticide poisoning; NCDC / AIIMS Poison Information Centre guidance (no induced vomiting, decontaminate skin, carry the container)"
+  },
+  "dog": {
+    "needs": "has_arv",
+    "source": "National Rabies Control Programme, NCDC: National Guidelines for Rabies Prophylaxis (2019): wash 15 minutes with soap and running water, same-day vaccine"
+  },
+  "heat": {
+    "needs": "any",
+    "source": "NCDC National Action Plan on Heat Related Illnesses (2021): move to shade, cool the body, fluids only if conscious"
+  }
+}

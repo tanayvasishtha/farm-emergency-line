@@ -1,0 +1,20 @@
+name,town,town_local,district,lat,lon,phone,has_asv,has_arv,has_icu,last_checked
+District Hospital Ratnagiri,Ratnagiri,रत्नागिरी,Ratnagiri,16.9902,73.3120,,yes,yes,yes,not yet
+Sub-District Hospital Chiplun,Chiplun,चिपळूण,Ratnagiri,17.5320,73.5150,,yes,yes,no,not yet
+Sub-District Hospital Dapoli,Dapoli,दापोली,Ratnagiri,17.7590,73.1880,,yes,yes,no,not yet
+Rural Hospital Rajapur,Rajapur,राजापूर,Ratnagiri,16.6540,73.5170,,yes,yes,no,not yet
+Rural Hospital Sangameshwar,Sangameshwar,संगमेश्वर,Ratnagiri,17.1870,73.5530,,yes,yes,no,not yet
+District Civil Hospital Nashik,Nashik,नाशिक,Nashik,20.0050,73.7850,,yes,yes,yes,not yet
+General Hospital Malegaon,Malegaon,मालेगाव,Nashik,20.5550,74.5250,,yes,yes,yes,not yet
+Rural Hospital Igatpuri,Igatpuri,इगतपुरी,Nashik,19.6960,73.5620,,yes,yes,no,not yet
+Sub-District Hospital Kalwan,Kalwan,कळवण,Nashik,20.4930,74.0270,,yes,yes,no,not yet
+Rural Hospital Peth,Peth,पेठ,Nashik,20.2600,73.5100,,yes,yes,no,not yet
+Sub-District Hospital Baramati,Baramati,बारामती,Pune,18.1510,74.5770,,yes,yes,yes,not yet
+Rural Hospital Junnar,Junnar,जुन्नर,Pune,19.2050,73.8760,,yes,yes,no,not yet
+Sub-District Hospital Indapur,Indapur,इंदापूर,Pune,18.1160,75.0270,,yes,yes,no,not yet
+Rural Hospital Manchar,Manchar,मंचर,Pune,19.0040,73.9440,,yes,yes,no,not yet
+Rural Hospital Bhor,Bhor,भोर,Pune,18.1500,73.8440,,yes,yes,no,not yet
+CPR Hospital Kolhapur,Kolhapur,कोल्हापूर,Kolhapur,16.7040,74.2380,,yes,yes,yes,not yet
+Sub-District Hospital Gadhinglaj,Gadhinglaj,गडहिंग्लज,Kolhapur,16.2240,74.3500,,yes,yes,no,not yet
+Government Medical College Hospital Miraj,Miraj,मिरज,Sangli,16.8270,74.6450,,yes,yes,yes,not yet
+Government Hospital Solapur,Solapur,सोलापूर,Solapur,17.6700,75.9100,,yes,yes,yes,not yet
