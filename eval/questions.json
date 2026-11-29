@@ -1,0 +1,109 @@
+{
+  "_note": "Follow-up questions -> topic. Written by the builder.",
+  "questions": [
+    {
+      "text": "पाणी देऊ का?",
+      "expect": "water"
+    },
+    {
+      "text": "त्याला पाणी पाजू का",
+      "expect": "water"
+    },
+    {
+      "text": "paani pila sakte hain?",
+      "expect": "water"
+    },
+    {
+      "text": "ನೀರು ಕೊಡಬಹುದಾ?",
+      "expect": "water"
+    },
+    {
+      "text": "हळद लावू का?",
+      "expect": "remedy"
+    },
+    {
+      "text": "haldi laga dein?",
+      "expect": "remedy"
+    },
+    {
+      "text": "तेल लावलं तर चालेल का",
+      "expect": "remedy"
+    },
+    {
+      "text": "ಅರಿಶಿನ ಹಚ್ಚಬಹುದಾ",
+      "expect": "remedy"
+    },
+    {
+      "text": "मांत्रिकाकडे नेऊ का?",
+      "expect": "healer"
+    },
+    {
+      "text": "baba ke paas le jayein?",
+      "expect": "healer"
+    },
+    {
+      "text": "झाड़-फूंक करवा दें?",
+      "expect": "healer"
+    },
+    {
+      "text": "बर्फ लावू का?",
+      "expect": "ice"
+    },
+    {
+      "text": "ice laga sakte hain",
+      "expect": "ice"
+    },
+    {
+      "text": "गोळी देऊ का?",
+      "expect": "tablet"
+    },
+    {
+      "text": "crocin de dein?",
+      "expect": "tablet"
+    },
+    {
+      "text": "ಮಾತ್ರೆ ಕೊಡಬಹುದಾ",
+      "expect": "tablet"
+    },
+    {
+      "text": "पैसे लागतील का?",
+      "expect": "cost"
+    },
+    {
+      "text": "kitna kharcha hoga",
+      "expect": "cost"
+    },
+    {
+      "text": "ಹಣ ಬೇಕಾ?",
+      "expect": "cost"
+    },
+    {
+      "text": "किती वेळ धरू?",
+      "expect": "time"
+    },
+    {
+      "text": "kitni der tak dhona hai",
+      "expect": "time"
+    },
+    {
+      "text": "ಎಷ್ಟು ಹೊತ್ತು?",
+      "expect": "time"
+    },
+    {
+      "text": "त्याला चालवू का?",
+      "expect": "move"
+    },
+    {
+      "text": "uthakar le jayein?",
+      "expect": "move"
+    },
+    {
+      "text": "नमस्कार",
+      "expect": null
+    },
+    {
+      "text": "thank you",
+      "expect": null
+    }
+  ]
+}

@@ -9,8 +9,9 @@
 //   ui.highlight(id, index) -> line being read (-1 to clear)
 //   ui.interim(text)        -> live transcript while listening
 //   ui.micError(code)       -> the mic is blocked or unavailable
+//   ui.mode(name)           -> "questions" while follow-up questions are open, then "done"
 
-import { prepareKeywords, matchEmergency, matchReply } from "./matcher.js";
+import { prepareKeywords, matchEmergency, matchReply, matchQuestion } from "./matcher.js";
 import { listen, speak, hush, stopListening, clearTyped } from "./speech.js";
 import { parseCsv, nearestHospital, getPosition, placeName, townFromSpeech, formatCoords } from "./geo.js";
 
@@ -94,12 +95,38 @@ export function createFlow(data, ui) {
     const e = p.emergencies[eid];
     await readBlock("donot", p.ui.doNot, e.do_not, id);
     await readBlock("donow", p.ui.doNow, e.do_now, id);
-    await say(p.say.commands, id);
-    const reply = await hear(id, { maxMs: 5000, silenceMs: 1200 });
-    if (reply && matchReply(reply.display || reply.text, data.kw) === "repeat") {
-      await readBlock("donot", p.ui.doNot, e.do_not, id);
-      await readBlock("donow", p.ui.doNow, e.do_now, id);
+  }
+
+  // After the critical steps, the person can keep asking by voice: "paani deu
+  // ka?", "haldi lagau ka?", "kiti vel?". Answers are fixed text per topic and
+  // emergency. Up to 4 questions; silence ends it.
+  async function questions(eid, id) {
+    const p = pack();
+    ui.mode("questions");
+    await say(p.say.askQuestion, id);
+    for (let turn = 0; turn < 4; turn++) {
+      const q = await hear(id, { maxMs: 9000, silenceMs: 1500 });
+      if (!q?.text) break;
+      const text = q.display || q.text;
+      if (matchReply(text, data.kw) === "repeat") {
+        await playEmergency(eid, id);
+      } else {
+        const topic = matchQuestion(q.text, data.kw);
+        const answer = topic ? p.faq[topic]?.[eid] || p.faq[topic]?.default : null;
+        if (answer) await answerLine(answer, id);
+        else await say(p.say.faqUnknown, id);
+      }
+      await say(p.say.anotherQuestion, id);
     }
+    ui.mode("done");
+  }
+
+  async function answerLine(line, id) {
+    if (cancelled(id)) throw new Error("cancelled");
+    ui.add({ kind: "answer", lines: [line] });
+    ui.status("speaking");
+    await talk(line);
+    ui.status("idle");
   }
 
   async function findEmergency(id) {
@@ -141,11 +168,11 @@ export function createFlow(data, ui) {
 
   // Phones block opening the dialer without a fresh tap, so the card asks for
   // one tap on the red button instead of dialling by itself.
-  async function show108(nameLine, placeLabel, id) {
+  async function show108(nameLine, placeLabel, id, here = null) {
     if (cancelled(id)) throw new Error("cancelled");
     const p = pack();
     const line = fill(p.say.card108, { name: nameLine, place: placeLabel });
-    ui.add({ kind: "card108", title: p.ui.card108, lines: [line] });
+    ui.add({ kind: "card108", title: p.ui.card108, lines: [line], meta: { name: nameLine, place: placeLabel, here } });
     ui.status("speaking");
     await talk(line);
     ui.status("idle");
@@ -161,7 +188,8 @@ export function createFlow(data, ui) {
       return null;
     }
     const km = Math.max(1, Math.round(hospital.km));
-    const line = fill(p.say.hospitalLine, { hospital: hospital.name, km });
+    const localName = hospital[`name_${lang}`] || hospital.name;
+    const line = fill(p.say.hospitalLine, { hospital: localName, km });
     ui.add({ kind: "hospital", title: p.ui.hospital, lines: [line], meta: { hospital, km } });
     ui.status("speaking");
     await talk(line);
@@ -182,7 +210,7 @@ export function createFlow(data, ui) {
     const p = pack();
     await say(p.say.goTo108, id);
     const where = DEMO_AT || (await getPosition(4000));
-    await show108("?", where ? formatCoords(where) : p.ui.placeUnknown, id);
+    await show108("?", where ? formatCoords(where) : p.ui.placeUnknown, id, where);
     if (cancelled(id)) return;
     logCase({ type: "unknown", district: "unknown", called108: true });
   }
@@ -198,7 +226,7 @@ export function createFlow(data, ui) {
       if (!match) return await giveUpTo108(id);
 
       await say(fill(p.say.confirm, { name: p.emergencies[match.primary].name }), id);
-      const reply = await hear(id, { maxMs: 4000, silenceMs: 1000 });
+      const reply = await hear(id, { maxMs: 3000, silenceMs: 900 });
       if (reply && matchReply(reply.display || reply.text, data.kw) === "no") {
         await say(p.say.askWhich, id);
         const again = await hear(id, { maxMs: 6000 });
@@ -212,7 +240,7 @@ export function createFlow(data, ui) {
       await playEmergency(eid, id);
       const { here, label } = await locate(id);
       const hospital = here ? await showHospital(eid, here, id) : null;
-      await show108(p.emergencies[eid].name, label, id);
+      await show108(p.emergencies[eid].name, label, id, here);
       if (cancelled(id)) return;
       logCase({ type: eid, district: hospital?.district || "unknown", called108: false });
 
@@ -221,6 +249,7 @@ export function createFlow(data, ui) {
         const yes = await hear(id, { maxMs: 4000 });
         if (yes && matchReply(yes.display || yes.text, data.kw) === "yes") await playEmergency(match.secondary, id);
       }
+      await questions(eid, id);
     } catch (err) {
       if (err?.message !== "cancelled") console.error(err);
     } finally {
@@ -237,6 +266,7 @@ export function createFlow(data, ui) {
     hush();
     stopListening();
     clearTyped();
+    ui.mode?.("done");
     ui.interim("");
     ui.status("idle");
   }

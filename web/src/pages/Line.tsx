@@ -10,6 +10,8 @@ import {
   CircleCheckBigIcon,
   WifiOffIcon,
   CheckIcon,
+  MessageCircleQuestionIcon,
+  Share2Icon,
 } from "lucide-react";
 import type { PersonaState } from "@/components/ai-elements/persona";
 import { Conversation, ConversationContent, ConversationScrollButton } from "@/components/ai-elements/conversation";
@@ -20,6 +22,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { LANGS, createFlow, loadData } from "@/lib/flow.js";
 import { submitTyped, canListen } from "@/lib/speech.js";
+import { cueFor } from "@/lib/cues.js";
 
 // The animated orb (Rive, WebGL) loads after the page so the line itself appears at once.
 // If the orb's chunk can't download (bad network, new deploy) only the orb is
@@ -43,7 +46,7 @@ class OrbBoundary extends Component<{ onError: () => void; children: ReactNode }
   }
 }
 
-type Kind = "say" | "heard" | "donot" | "donow" | "hospital" | "card108" | "badge";
+type Kind = "say" | "heard" | "donot" | "donow" | "hospital" | "card108" | "badge" | "answer";
 type Item = { id: number; kind: Kind; title?: string; lines: string[]; meta?: Record<string, unknown> };
 type Lang = "mr" | "hi" | "kn";
 type Data = Awaited<ReturnType<typeof loadData>>;
@@ -110,6 +113,7 @@ export default function Line() {
   const [orbLoaded, setOrbLoaded] = useState(false);
   const [online, setOnline] = useState(navigator.onLine);
   const [micError, setMicError] = useState("");
+  const [mode, setMode] = useState<"flow" | "questions" | "done">("flow");
   const nextId = useRef(1);
 
   useEffect(() => {
@@ -136,6 +140,7 @@ export default function Line() {
       highlight: (id: number, index: number) => setHighlight({ id, index }),
       interim: (t: string) => setInterim(t),
       micError: (code: string) => setMicError(code),
+      mode: (m: string) => setMode(m as "questions" | "done"),
     });
   }, [data]);
 
@@ -167,6 +172,7 @@ export default function Line() {
     if (!flow || flow.isRunning()) return;
     setItems([]);
     setMicError("");
+    setMode("flow");
     setRunning(true);
     await flow.run();
     setRunning(flow.isRunning());
@@ -332,6 +338,25 @@ export default function Line() {
               </ConversationContent>
               <ConversationScrollButton />
             </Conversation>
+            {mode === "questions" && ui && (
+              <div className="flex flex-col gap-2 border-t pt-3 pb-1">
+                <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                  <MessageCircleQuestionIcon className="size-3.5" />
+                  {ui.askTitle}
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  {(ui.sampleQs as string[]).map((q) => (
+                    <button
+                      key={q}
+                      onClick={() => send(q)}
+                      className="rounded-full border bg-card px-3.5 py-2 text-sm font-medium shadow-sm transition-colors hover:border-primary/40 hover:bg-primary/5"
+                    >
+                      {q}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </section>
         )}
       </main>
@@ -431,6 +456,16 @@ function Stepper({ steps, current }: { steps: string[]; current: number }) {
   );
 }
 
+// Message for the family: what happened, where, and a map pin. They are often
+// the first to arrive, before 108.
+function whatsappLink(item: Item) {
+  const here = item.meta?.here as { lat: number; lon: number } | null | undefined;
+  const lines = [`🚨 ${item.meta?.name ?? ""}`, `📍 ${item.meta?.place ?? ""}`];
+  if (here) lines.push(`https://maps.google.com/?q=${here.lat.toFixed(5)},${here.lon.toFixed(5)}`);
+  lines.push("Farm Emergency Line · 108");
+  return `https://wa.me/?text=${encodeURIComponent(lines.join("\n"))}`;
+}
+
 function FeedItem({ item, highlight, ui }: { item: Item; highlight: { id: number; index: number }; ui: UiText | undefined }) {
   if (item.kind === "say") {
     return (
@@ -450,6 +485,16 @@ function FeedItem({ item, highlight, ui }: { item: Item; highlight: { id: number
           <span>“{item.lines[0]}”</span>
         </MessageContent>
       </Message>
+    );
+  }
+  if (item.kind === "answer") {
+    return (
+      <div className="flex gap-3 rounded-3xl border border-primary/20 bg-primary/5 p-4">
+        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
+          <MessageCircleQuestionIcon className="size-4" />
+        </span>
+        <p className="text-lg leading-snug font-medium text-pretty">{item.lines[0]}</p>
+      </div>
     );
   }
   if (item.kind === "badge") {
@@ -497,6 +542,11 @@ function FeedItem({ item, highlight, ui }: { item: Item; highlight: { id: number
                   {i + 1}
                 </span>
                 <span className="text-pretty">{line}</span>
+                {cueFor(line) && (
+                  <span aria-hidden className="ml-auto shrink-0 pl-2 text-2xl leading-none">
+                    {cueFor(line)}
+                  </span>
+                )}
               </li>
             );
           })}
@@ -505,7 +555,7 @@ function FeedItem({ item, highlight, ui }: { item: Item; highlight: { id: number
     );
   }
   if (item.kind === "hospital") {
-    const h = item.meta?.hospital as { name: string; district: string } | undefined;
+    const h = item.meta?.hospital as { name: string; district: string; phone?: string } | undefined;
     return (
       <div className="rounded-3xl border bg-card p-5 shadow-sm">
         <div className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
@@ -517,6 +567,15 @@ function FeedItem({ item, highlight, ui }: { item: Item; highlight: { id: number
           <Badge variant="secondary">{h?.district}</Badge>
           <Badge variant="outline">{ui?.callConfirm}</Badge>
         </div>
+        <p className="mt-2 text-xs text-muted-foreground">{h?.name}</p>
+        {h?.phone && (
+          <Button asChild variant="outline" className="mt-3 h-11 w-full rounded-2xl">
+            <a href={`tel:${h.phone}`}>
+              <PhoneIcon />
+              {ui?.callHospital}
+            </a>
+          </Button>
+        )}
       </div>
     );
   }
@@ -532,6 +591,12 @@ function FeedItem({ item, highlight, ui }: { item: Item; highlight: { id: number
           <a href="tel:108">
             <PhoneIcon />
             {ui?.call108}
+          </a>
+        </Button>
+        <Button asChild className="mt-2 h-12 w-full rounded-2xl bg-[#25D366] text-base font-semibold text-[#0b3d1f] hover:bg-[#25D366]/90">
+          <a href={whatsappLink(item)} target="_blank" rel="noopener noreferrer">
+            <Share2Icon />
+            {ui?.shareFamily}
           </a>
         </Button>
       </div>

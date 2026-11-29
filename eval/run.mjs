@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { prepareKeywords, matchEmergency } from "../web/src/lib/matcher.js";
+import { prepareKeywords, matchEmergency, matchQuestion } from "../web/src/lib/matcher.js";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const files = process.argv[2]
@@ -51,5 +51,15 @@ if (misses.length) {
   for (const x of misses) {
     console.log(`- "${x.text}" expected ${x.expect}${x.expectSecond ? "+" + x.expectSecond : ""}, got ${x.got}${x.gotSecond ? "+" + x.gotSecond : ""}`);
   }
+}
+
+// Follow-up questions ("paani deu ka?") -> answer topic.
+const qFile = path.join(root, "eval/questions.json");
+if (existsSync(qFile)) {
+  const { questions } = JSON.parse(await readFile(qFile, "utf8"));
+  const wrong = questions.filter((q) => matchQuestion(q.text, kw) !== q.expect);
+  console.log(`
+Questions: ${questions.length - wrong.length}/${questions.length} correct`);
+  for (const q of wrong) console.log(`- "${q.text}" expected ${q.expect}, got ${matchQuestion(q.text, kw)}`);
 }
 process.exitCode = 0;

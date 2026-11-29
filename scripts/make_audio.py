@@ -33,7 +33,10 @@ def fill(template: str, **values: str) -> str:
 
 def fixed_lines(pack: dict) -> list[str]:
     say = pack["say"]
-    lines = [say[k] for k in ("greet", "notHeard", "askWhich", "goTo108", "askVillage", "commands", "noHospital")]
+    # Every prompt without a {placeholder}; templated ones are filled below.
+    lines = [v for v in say.values() if "{" not in v]
+    for answers in pack.get("faq", {}).values():
+        lines += list(answers.values())
     for e in pack["emergencies"].values():
         lines += e["do_not"] + e["do_now"]
         lines.append(fill(say["confirm"], name=e["name"]))

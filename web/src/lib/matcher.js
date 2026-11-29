@@ -99,6 +99,7 @@ export function prepareKeywords(raw) {
     no: prep(raw.no),
     repeat: prep(raw.repeat),
     next: prep(raw.next),
+    faq: Object.entries(raw.faq || {}).map(([topic, words]) => [topic, prep(words)]),
   };
 }
 
@@ -153,5 +154,16 @@ export function matchReply(text, kw) {
   const yes = any(kw.yes);
   if (any(kw.no) && !yes) return "no";
   if (yes) return "yes";
+  return null;
+}
+
+// Follow-up question ("paani deu ka?") -> topic id, or null. Topics are checked
+// in a fixed order, so "haldi lagau ka, kiti vel?" answers the remedy first.
+export function matchQuestion(text, kw) {
+  const norm = normalize(text);
+  const tokens = norm.split(" ").filter(Boolean);
+  for (const [topic, words] of kw.faq) {
+    if (words.some((w) => hasWord(norm, tokens, w, kw.all))) return topic;
+  }
   return null;
 }

@@ -17,11 +17,12 @@ Maharashtra recorded 38,491 snakebite cases and 282 deaths in 2024-25, and made 
 1. **Listen.** Browser speech recognition (`mr-IN`, `hi-IN`, `kn-IN`) with up to 3 alternatives per phrase. A text box accepts typed text or Wispr Flow dictation as the same input.
 2. **Match** (`web/src/lib/matcher.js`). Normalises script and spelling (nukta, anusvara, punctuation), then looks for words that name an emergency (saap, vinchu, aushadh, kutra, oon) across all language packs at once, so mixed Marathi-Hindi-English works. Words that only describe ("chavla", "padla") count only when they point to one emergency. Small spelling slips are tolerated. Two emergencies in one sentence are ordered by danger (pesticide, snake, heat, scorpion, dog).
 3. **Confirm.** One short question ("साप चावला, बरोबर?"). Silence counts as yes, because speed matters more.
-4. **Speak fixed guidance.** Every fixed line is pre-recorded with neural Marathi, Hindi and Kannada voices (`scripts/make_audio.py`, 381 clips in `data/audio`), so every phone hears the same clear voice, offline. Lines that change per call (hospital, distance, place) use the phone's own speech engine. "Do not" first, then "do now", from `data/packs/<lang>.json`. The text is fixed and taken from national guidelines (sources in `data/emergencies.json`). No AI writes medical advice.
-5. **Hospital.** GPS plus `data/hospitals.csv`: the nearest government hospital with the right capability (anti-venom for snakebite, ICU for pesticide, rabies vaccine for dog bite). Labelled "call to confirm".
-6. **108 card.** The emergency and the location, read aloud, with a call button. No GPS: it asks for the village or town name.
-7. **Screen.** React with Vercel's AI Elements (shadcn/ui): an animated voice orb (Persona) that follows listening and speaking, a conversation feed, quick-tap phrases for people who would rather tap than speak. The orb loads after the page, and a plain CSS orb stands in when offline.
-8. **Log.** `POST /api/log` stores only the emergency type, district, language and time. `/district` shows the counts for a district health office.
+4. **Speak fixed guidance.** Every fixed line is pre-recorded with neural Marathi, Hindi and Kannada voices (`scripts/make_audio.py`, 450 clips in `data/audio`), so every phone hears the same clear voice, offline. Lines that change per call (hospital, distance, place) use the phone's own speech engine. "Do not" first, then "do now", from `data/packs/<lang>.json`. The text is fixed and taken from national guidelines (sources in `data/emergencies.json`). No AI writes medical advice.
+5. **Hospital.** GPS plus `data/hospitals.csv`: the nearest government hospital, named in the caller's language ("उपजिल्हा रुग्णालय चिपळूण"), with the right capability (anti-venom for snakebite, ICU for pesticide, rabies vaccine for dog bite). Labelled "call to confirm".
+6. **108 card.** The emergency and the location, read aloud, with a call button, and a button that sends the same text plus a map pin to family on WhatsApp (in a village the first help is often a relative with a bike). No GPS: it asks for the village or town name.
+7. **Follow-up questions by voice.** After the 108 card the person can keep asking: "पाणी देऊ का?", "haldi laga dein?", "किती वेळ धरू?", "पैसे लागतील का?". Eight topics (water, home remedies, healer, ice, tablets, cost, how long, moving the patient) have fixed answers per emergency in all three languages, also recorded. Anything else gets "call 104 for a doctor".
+8. **Screen.** Each instruction line carries a picture (✂️ don't cut, 🪢 don't tie, 💧 water, 🏥 hospital, 🚑 108) so people who can't read still follow it. React with Vercel's AI Elements (shadcn/ui): an animated voice orb (Persona) that follows listening and speaking, a conversation feed, quick-tap phrases for people who would rather tap than speak. The orb loads after the page, and a plain CSS orb stands in when offline.
+9. **Log.** `POST /api/log` stores only the emergency type, district, language and time. `/district` shows the counts for a district health office.
 
 Failure paths: two empty listens go straight to the 108 card. Speech that names no known emergency gets one clarifying question, then the general health triage.
 
@@ -32,6 +33,7 @@ Failure paths: two empty listens go straight to the 108 card. Speech that names 
 | Set | Phrases | Correct |
 |---|---|---|
 | Seed set written by us (`eval/phrases.json`): all 15 emergencies and the general triage, three languages, mixed language, two emergencies in one sentence, 12 sentences that must not match (including Nagpur, Sapna, head/heat, daya/dawa, saanp/saans, which earlier versions got wrong) | 87 | 87 (100%) |
+| Follow-up questions (`eval/questions.json`): eight topics, three languages, romanised text, 2 that must not match | 26 | 26 (100%) |
 | Real speakers (`eval/recorded.json`, collected on `/eval`) | _pending_ | _pending_ |
 
 The seed set is self-written, so 100% only shows the rules do what we meant. The real-speaker set is the number that counts, and it will replace this line.
