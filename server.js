@@ -36,7 +36,7 @@ function send(res, status, body, type = "application/json; charset=utf-8") {
 
 async function serveFile(res, base, rel) {
   const target = path.normalize(path.join(base, rel));
-  if (!target.startsWith(base) || !existsSync(target)) return send(res, 404, { error: "not found" });
+  if (!target.startsWith(base + path.sep) || !existsSync(target) || !statSync(target).isFile()) return send(res, 404, { error: "not found" });
   const body = await readFile(target);
   send(res, 200, body, TYPES[path.extname(target)] || "application/octet-stream");
 }
@@ -58,7 +58,20 @@ async function readLog() {
   return text.split("\n").filter(Boolean).map((line) => JSON.parse(line));
 }
 
+// The log endpoint is public on the live link, so cap writes per address.
+const hits = new Map();
+function tooMany(req) {
+  const ip = (req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").toString().split(",")[0].trim();
+  const now = Date.now();
+  const recent = (hits.get(ip) || []).filter((t) => now - t < 60_000);
+  recent.push(now);
+  hits.set(ip, recent);
+  if (hits.size > 5000) hits.clear();
+  return recent.length > 20;
+}
+
 async function logCase(req, res) {
+  if (tooMany(req)) return send(res, 429, { error: "too many requests" });
   const body = await readBody(req);
   if (!EMERGENCIES.has(body.type)) return send(res, 400, { error: "unknown emergency type" });
   const entry = {
@@ -93,7 +106,7 @@ const server = http.createServer(async (req, res) => {
     if (p === "/api/stats") return await stats(res);
     if (p.startsWith("/data/")) return await serveFile(res, DATA, p.slice(6));
     const file = path.join(PUBLIC, p);
-    if (p !== "/" && file.startsWith(PUBLIC) && existsSync(file) && statSync(file).isFile()) return await serveFile(res, PUBLIC, p.slice(1));
+    if (p !== "/" && file.startsWith(PUBLIC + path.sep) && existsSync(file) && statSync(file).isFile()) return await serveFile(res, PUBLIC, p.slice(1));
     // Client-side pages (/, /district, /eval) all load the app shell.
     if (!existsSync(path.join(PUBLIC, "index.html"))) return send(res, 503, "App not built. Run: cd web && npm ci && npm run build", "text/plain");
     return await serveFile(res, PUBLIC, "index.html");

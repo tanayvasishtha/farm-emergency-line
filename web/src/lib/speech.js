@@ -58,9 +58,11 @@ export function listen(lang, { maxMs = 8000, silenceMs = 1500, onInterim } = {})
     rec.lang = lang;
     rec.interimResults = true;
     rec.maxAlternatives = 3;
-    rec.continuous = true;
+    // One sentence per turn. continuous=true repeats results on Android Chrome.
+    rec.continuous = false;
 
-    let finalText = "";
+    let finalText = ""; // every alternative, for matching
+    let topText = ""; // best guess only, for showing on screen
     let confidence = 0;
     let silenceTimer = null;
     let done = false;
@@ -73,7 +75,7 @@ export function listen(lang, { maxMs = 8000, silenceMs = 1500, onInterim } = {})
       try { rec.stop(); } catch { /* already stopped */ }
       activeRecognition = null;
       const text = finalText.trim();
-      resolve(text ? { text, confidence, via: "voice" } : null);
+      resolve(text ? { text, display: topText.trim(), confidence, via: "voice" } : null);
     };
 
     const maxTimer = setTimeout(finish, maxMs);
@@ -86,12 +88,13 @@ export function listen(lang, { maxMs = 8000, silenceMs = 1500, onInterim } = {})
           // Keep every alternative: a second guess often holds the keyword.
           const alts = [...result].map((a) => a.transcript);
           finalText += " " + alts.join(" ");
+          topText += " " + alts[0];
           confidence = Math.max(confidence, result[0].confidence || 0);
         } else {
           interim += result[0].transcript;
         }
       }
-      onInterim?.(interim || finalText);
+      onInterim?.(interim || topText);
       clearTimeout(silenceTimer);
       silenceTimer = setTimeout(finish, silenceMs);
     };
@@ -115,6 +118,12 @@ export function listen(lang, { maxMs = 8000, silenceMs = 1500, onInterim } = {})
 
 export function stopListening() {
   activeRecognition?.abort();
+  // Release a pending typed-answer slot too, or the next typed text would go to a cancelled run.
+  if (typedWaiter) {
+    const resolve = typedWaiter;
+    typedWaiter = null;
+    resolve(null);
+  }
 }
 
 let voicesReady = null;
@@ -156,7 +165,8 @@ export async function speak(text, langs, { rate = 0.9 } = {}) {
     const safety = setTimeout(() => resolve(true), 4000 + text.length * 120);
     u.onend = () => { clearTimeout(safety); resolve(true); };
     u.onerror = () => { clearTimeout(safety); resolve(false); };
-    speechSynthesis.cancel();
+    // cancel() right before speak() can drop the new line in Chrome, so only cancel when needed.
+    if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
     speechSynthesis.speak(u);
   });
 }

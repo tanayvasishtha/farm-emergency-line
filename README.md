@@ -29,7 +29,7 @@ Failure paths: two empty listens, or no match after one clarifying question ("рд
 
 | Set | Phrases | Correct |
 |---|---|---|
-| Seed set written by us (`eval/phrases.json`): all five emergencies, three languages, mixed language, two emergencies in one sentence, 7 sentences that must not match | 50 | 50 (100%) |
+| Seed set written by us (`eval/phrases.json`): all five emergencies, three languages, mixed language, two emergencies in one sentence, 11 sentences that must not match (including Nagpur, Sapna, head/heat, daya/dawa, which an earlier version got wrong) | 57 | 57 (100%) |
 | Real speakers (`eval/recorded.json`, collected on `/eval`) | _pending_ | _pending_ |
 
 The seed set is self-written, so 100% only shows the rules do what we meant. The real-speaker set is the number that counts, and it will replace this line.

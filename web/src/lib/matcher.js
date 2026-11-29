@@ -39,11 +39,25 @@ export function editDistance(a, b, max = 2) {
   return prev[b.length];
 }
 
+// Short words get no spelling slack: "heat" must not match "head", "dawa" not "daya".
 function allowedSlips(word) {
   const n = [...word].length;
-  if (n >= 7) return 2;
-  if (n >= 4) return 1;
+  if (n >= 8) return 2;
+  if (n >= 5) return 1;
   return 0;
+}
+
+// Case endings that may follow a base word. Indian scripts: any ending of up to
+// 4 characters (सापाने, ಹಾವಿನಿಂದ). Romanised text: only common endings, so that
+// "sapna", "vishal" and "nagpur" do not count as saap, vish and naag.
+const LATIN_ENDINGS = new Set(["s", "ne", "ko", "la", "ni", "le", "ane", "yane", "ala", "chya", "cha", "che"]);
+const isLatin = (s) => /^[a-z0-9]+$/.test(s);
+
+function hasEnding(tok, kw) {
+  if (!tok.startsWith(kw)) return false;
+  const rest = tok.slice(kw.length);
+  if (isLatin(kw)) return LATIN_ENDINGS.has(rest);
+  return [...rest].length <= 4;
 }
 
 // True when keyword `kw` (already normalised) appears in the normalised text.
@@ -51,11 +65,10 @@ export function hasWord(normText, tokens, kw) {
   if (!kw) return false;
   if (kw.includes(" ")) return ` ${normText} `.includes(` ${kw} `);
   const kwLen = [...kw].length;
+  const slips = allowedSlips(kw);
   for (const tok of tokens) {
     if (tok === kw) return true;
-    // Suffixes: सापाने, kutryane, ಹಾವಿನಿಂದ start with the base word.
-    if (kwLen >= 3 && tok.startsWith(kw)) return true;
-    const slips = allowedSlips(kw);
+    if (kwLen >= 3 && hasEnding(tok, kw)) return true;
     if (slips && editDistance(tok, kw, slips) <= slips) return true;
   }
   return false;

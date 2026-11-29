@@ -72,7 +72,12 @@
         "bichu",
         "bicchu",
         "scorpion",
-        "chelu"
+        "chelu",
+        "bichhoo",
+        "bichchhu",
+        "bichoo",
+        "vinchva",
+        "vinchvane"
       ],
       "weak": [
         "डंक",
@@ -288,7 +293,18 @@
     "सापडलं",
     "sapadla",
     "dukaan",
-    "दुकान"
+    "दुकान",
+    "नागपूर",
+    "नागपूरला",
+    "nagpur",
+    "sapna",
+    "सपना",
+    "vishal",
+    "विशाल",
+    "vishwas",
+    "विश्वास",
+    "vishnu",
+    "विष्णू"
   ],
   "_note_ignore": "Words skipped before matching because a keyword is their prefix (davakhana = clinic, nagar = town, sapadla = found)."
 }

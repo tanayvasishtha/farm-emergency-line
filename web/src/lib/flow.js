@@ -57,7 +57,7 @@ export function createFlow(data, ui) {
     ui.status("idle");
     if (cancelled(id)) throw new Error("cancelled");
     if (result?.text) {
-      const shown = result.via === "voice" ? result.text.split(" ").slice(0, 14).join(" ") : result.text;
+      const shown = result.display || result.text;
       ui.add({ kind: "heard", lines: [shown], meta: { via: result.via } });
     }
     return result;
@@ -110,7 +110,8 @@ export function createFlow(data, ui) {
 
   async function locate(id) {
     ui.status("thinking");
-    const here = await getPosition(6000);
+    // 10 s leaves time to tap "Allow" on the first location prompt.
+    const here = await getPosition(10000);
     if (here) {
       const name = navigator.onLine ? await placeName(here, lang) : null;
       return { here, label: name ? `${name} (${formatCoords(here)})` : formatCoords(here) };
