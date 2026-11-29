@@ -1,0 +1,69 @@
+# Farm Emergency Line
+
+Say what happened, hear what to do. A family member on a farm in rural Maharashtra says one sentence in Marathi, Hindi or Kannada ("saap chavla", "isne spray ki dawai pi li", "ಹಾವು ಕಚ್ಚಿದೆ"). Within seconds the app works out which emergency it is and speaks back what not to do, what to do now, the nearest government hospital that can treat it, and a ready line to read out to 108. If it can't understand after two tries, it opens the 108 dialer.
+
+Built for the Scaler x Wispr Flow "India Runs on Voice" hackathon. Theme: Healthcare access. State: Maharashtra.
+
+Demo video: _link added before submission_
+
+## The problem
+
+Maharashtra recorded 38,491 snakebite cases and 282 deaths in 2024-25, and made snakebite a notifiable disease in August 2026 (Free Press Journal, 18 Aug 2026). India loses about 58,000 people a year to snakebite (Million Death Study, eLife 2020). In the first minutes families often do the wrong thing: a tight tourniquet, cutting the wound, a faith healer, then a hospital with no anti-venom. Pesticide poisoning during spraying, scorpion stings, dog bites and heat stroke follow the same pattern. The person holding the phone is panicking, often can't read well, and has their hands on the patient. Typing is the wrong input.
+
+## How it works
+
+1. **Listen.** Browser speech recognition (`mr-IN`, `hi-IN`, `kn-IN`) with up to 3 alternatives per phrase. A text box accepts typed text or Wispr Flow dictation as the same input.
+2. **Match** (`web/src/lib/matcher.js`). Normalises script and spelling (nukta, anusvara, punctuation), then looks for words that name an emergency (saap, vinchu, aushadh, kutra, oon) across all language packs at once, so mixed Marathi-Hindi-English works. Words that only describe ("chavla", "padla") count only when they point to one emergency. Small spelling slips are tolerated. Two emergencies in one sentence are ordered by danger (pesticide, snake, heat, scorpion, dog).
+3. **Confirm.** One short question ("साप चावला, बरोबर?"). Silence counts as yes, because speed matters more.
+4. **Speak fixed guidance.** "Do not" first, then "do now", from `data/packs/<lang>.json`. The text is fixed and taken from national guidelines (sources in `data/emergencies.json`). No AI writes medical advice.
+5. **Hospital.** GPS plus `data/hospitals.csv`: the nearest government hospital with the right capability (anti-venom for snakebite, ICU for pesticide, rabies vaccine for dog bite). Labelled "call to confirm".
+6. **108 card.** The emergency and the location, read aloud, with a call button. No GPS: it asks for the village or town name.
+7. **Screen.** React with Vercel's AI Elements (shadcn/ui): an animated voice orb (Persona) that follows listening and speaking, a conversation feed, quick-tap phrases for people who would rather tap than speak. The orb loads after the page, and a plain CSS orb stands in when offline.
+8. **Log.** `POST /api/log` stores only the emergency type, district, language and time. `/district` shows the counts for a district health office.
+
+Failure paths: two empty listens, or no match after one clarifying question ("साप, विंचू, औषध, कुत्रा की ऊन?"), go straight to 108.
+
+## Results
+
+`node eval/run.mjs` runs every phrase through the same matcher the app uses.
+
+| Set | Phrases | Correct |
+|---|---|---|
+| Seed set written by us (`eval/phrases.json`): all five emergencies, three languages, mixed language, two emergencies in one sentence, 7 sentences that must not match | 50 | 50 (100%) |
+| Real speakers (`eval/recorded.json`, collected on `/eval`) | _pending_ | _pending_ |
+
+The seed set is self-written, so 100% only shows the rules do what we meant. The real-speaker set is the number that counts, and it will replace this line.
+
+## Run it
+
+```bash
+docker compose up --build
+```
+
+Open http://localhost:3000 in Chrome (speech recognition needs Chrome or Edge). No keys, no `.env` needed.
+
+Without Docker (Node 20+):
+
+```bash
+cd web && npm ci && npm run build && cd ..
+node server.js
+```
+
+Pages: `/` the line, `/district` the case log, `/eval` record real phrases and check the matcher.
+
+## Adding a language or an emergency
+
+- New language: copy `data/packs/mr.json`, translate, add words to `data/keywords.json`, add the code to `LANGS` in `web/src/lib/flow.js`.
+- New emergency: add its words to `data/keywords.json`, its lines to each pack, and its hospital need to `data/emergencies.json`.
+- New district: add rows to `data/hospitals.csv`.
+
+## Limits, said plainly
+
+- **Medical text is not yet reviewed by a doctor.** It follows NCDC and MoHFW guidance, but every pack shows a "not reviewed" note until a clinician signs it off. Kannada was written by us and needs a native reviewer.
+- **The hospital list is a seed.** 19 government hospitals in Ratnagiri, Nashik, Pune, Kolhapur, Sangli and Solapur, with approximate coordinates. Anti-venom and ICU flags are assumed from facility type and not yet checked. Phone numbers are blank.
+- **Voices.** Speech output uses the phone's installed voices. Without a Marathi voice it reads Marathi with the Hindi voice, and without a Kannada voice it shows the text only.
+- **Offline.** The app shell, packs and hospital list are cached, so the guidance works with no signal. Chrome's speech recognition itself needs a connection on most phones, so offline input falls back to typing.
+
+## Data and licences
+
+Code: MIT. Hospital names are public facility names. Pain figures as cited above. Map place names, when online, from OpenStreetMap Nominatim (ODbL).

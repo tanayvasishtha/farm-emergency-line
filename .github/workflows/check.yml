@@ -1,0 +1,22 @@
+name: check
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  eval-and-docker:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: actions/setup-node@v4.1.0
+        with:
+          node-version: 22
+      - name: Matcher eval
+        run: node eval/run.mjs
+      - name: Start with docker compose, no keys
+        run: |
+          docker compose up --build -d
+          for i in $(seq 1 30); do curl -sf http://localhost:3000/api/health && break; sleep 2; done
+          curl -sf http://localhost:3000/ | grep -q "Farm Emergency Line"
+          docker compose down

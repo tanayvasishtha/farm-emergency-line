@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: farm-emergency-line
+    runtime: node
+    plan: free
+    buildCommand: cd web && npm ci && npm run build
+    startCommand: node server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
