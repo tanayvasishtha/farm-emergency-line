@@ -39,12 +39,19 @@ function waitForTyped() {
 // Errors after which the mic will not come back by itself.
 const FATAL = new Set(["not-allowed", "service-not-allowed", "audio-capture", "network", "language-not-supported"]);
 
-export function listen(lang, { maxMs = 8000, silenceMs = 1500, onInterim, onMicError } = {}) {
+// Android Chrome repeats results in continuous mode, so it gets one sentence per
+// session. Desktop Chrome ends a non-continuous session at the first short pause
+// ("majhya bhavala ... saap chavla" loses the snake), so it listens continuously
+// and our own silence timer decides when the person has finished.
+const isAndroid = typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent);
+
+export function listen(lang, { maxMs = 8000, silenceMs = 1500, onInterim, onMicError, onReady } = {}) {
   if (queuedText) {
     const text = queuedText;
     queuedText = null;
     return Promise.resolve({ text, confidence: 1, via: "typed" });
   }
+  if (!canListen) onReady?.();
   const typed = waitForTyped();
   const started = Date.now();
   const typedUntil = (ms) =>
@@ -61,11 +68,11 @@ export function listen(lang, { maxMs = 8000, silenceMs = 1500, onInterim, onMicE
     rec.lang = lang;
     rec.interimResults = true;
     rec.maxAlternatives = 3;
-    // One sentence per turn. continuous=true repeats results on Android Chrome.
-    rec.continuous = false;
+    rec.continuous = !isAndroid;
 
     let finalText = ""; // every alternative, for matching
     let topText = ""; // best guess only, for showing on screen
+    let interimText = ""; // words not yet final when the session is cut
     let confidence = 0;
     let silenceTimer = null;
     let done = false;
@@ -77,8 +84,10 @@ export function listen(lang, { maxMs = 8000, silenceMs = 1500, onInterim, onMicE
       clearTimeout(maxTimer);
       try { rec.stop(); } catch { /* already stopped */ }
       activeRecognition = null;
-      const text = finalText.trim();
-      resolve(text ? { text, display: topText.trim(), confidence, via: "voice" } : null);
+      // Words still marked interim count too: they were heard, just not sealed.
+      const text = (finalText + " " + interimText).trim();
+      const display = (topText + " " + interimText).trim();
+      resolve(text ? { text, display, confidence, via: "voice" } : null);
     };
 
     const maxTimer = setTimeout(finish, maxMs);
@@ -97,11 +106,14 @@ export function listen(lang, { maxMs = 8000, silenceMs = 1500, onInterim, onMicE
           interim += result[0].transcript;
         }
       }
-      onInterim?.(interim || topText);
+      interimText = interim;
+      onInterim?.((topText + " " + interim).trim());
       clearTimeout(silenceTimer);
       silenceTimer = setTimeout(finish, silenceMs);
     };
     let fatal = false;
+    // The mic takes up to two seconds to open. Say "listening" only once it has.
+    rec.onaudiostart = () => onReady?.();
     rec.onerror = (e) => {
       if (FATAL.has(e.error)) {
         fatal = true;
@@ -202,11 +214,16 @@ export async function speak(text, langs, { rate = 0.9, clip } = {}) {
     return false;
   }
   const voice = await pickVoice(langs);
+  // No voice for this language: show the line and give reading time. Letting
+  // the browser pick a default voice reads Devanagari as garbled English.
+  if (!voice) {
+    await readingPause();
+    return false;
+  }
   return new Promise((resolve) => {
     const u = new SpeechSynthesisUtterance(text);
-    // No exact voice: set only the language and let the phone pick one.
-    if (voice) u.voice = voice;
-    u.lang = voice ? voice.lang : langs[0];
+    u.voice = voice;
+    u.lang = voice.lang;
     u.rate = rate;
     const safety = setTimeout(() => resolve(true), 4000 + text.length * 120);
     u.onend = () => { clearTimeout(safety); resolve(true); };

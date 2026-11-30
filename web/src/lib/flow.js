@@ -65,8 +65,13 @@ export function createFlow(data, ui) {
 
   async function hear(id, opts) {
     if (cancelled(id)) throw new Error("cancelled");
-    ui.status("listening");
-    const result = await listen(pack().speech, { ...opts, onInterim: ui.interim, onMicError: ui.micError });
+    ui.status("thinking");
+    const result = await listen(pack().speech, {
+      ...opts,
+      onInterim: ui.interim,
+      onMicError: ui.micError,
+      onReady: () => ui.status("listening"),
+    });
     ui.interim("");
     ui.status("idle");
     if (cancelled(id)) throw new Error("cancelled");
