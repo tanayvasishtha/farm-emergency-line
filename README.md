@@ -8,7 +8,7 @@ Built for the Scaler x Wispr Flow "India Runs on Voice" hackathon. Theme: Health
 
 Live: https://farm-emergency-line.onrender.com (Chrome, allow the mic; add `?at=17.45,73.40` to try it as if near Chiplun)
 
-Demo video: _link added before submission_ (the caller in the demo is a synthetic Marathi and Hindi voice fed into Chrome's own speech recognition; everything after that is the live app)
+Demo video: https://youtu.be/FuI7I5Y7Hdk (the caller in the demo is a synthetic Marathi and Hindi voice fed into Chrome's own speech recognition; everything after that is the live app)
 
 ## The problem
 
