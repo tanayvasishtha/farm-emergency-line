@@ -4,9 +4,10 @@
 
 import http from "node:http";
 import { readFile, appendFile, mkdir } from "node:fs/promises";
-import { existsSync, statSync } from "node:fs";
+import { existsSync, statSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { createVoice } from "./voice.js";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = process.env.WEB_DIR || path.join(ROOT, "web", "dist");
@@ -29,7 +30,8 @@ const TYPES = {
   ".webmanifest": "application/manifest+json",
 };
 
-const EMERGENCIES = new Set(["snake", "scorpion", "pesticide", "dog", "heat", "unknown"]);
+// Every emergency id in the data, plus "unknown" for calls that went straight to 108.
+const EMERGENCIES = new Set([...Object.keys(JSON.parse(readFileSync(path.join(DATA, "emergencies.json"), "utf8"))).filter((k) => !k.startsWith("_")), "unknown"]);
 
 function send(res, status, body, type = "application/json; charset=utf-8", cache = "no-cache") {
   res.writeHead(status, { "Content-Type": type, "Cache-Control": cache });
@@ -83,6 +85,10 @@ async function logCase(req, res) {
     district: typeof body.district === "string" ? body.district.slice(0, 60) : "unknown",
     lang: typeof body.lang === "string" ? body.lang.slice(0, 5) : "",
     called108: Boolean(body.called108),
+    // Rounded to about 5 km by the app; checked here to stay inside India.
+    lat: Number.isFinite(body.lat) && body.lat > 6 && body.lat < 38 ? Math.round(body.lat * 20) / 20 : null,
+    lon: Number.isFinite(body.lon) && body.lon > 68 && body.lon < 98 ? Math.round(body.lon * 20) / 20 : null,
+    ashaVillage: body.asha && typeof body.asha.village === "string" ? body.asha.village.slice(0, 40) : null,
     at: new Date().toISOString(),
   };
   await mkdir(LOG_DIR, { recursive: true });
@@ -98,13 +104,45 @@ async function stats(res) {
     byType[row.type] = (byType[row.type] || 0) + 1;
     byDistrict[row.district] = (byDistrict[row.district] || 0) + 1;
   }
-  send(res, 200, { total: rows.length, byType, byDistrict, recent: rows.slice(-20).reverse() });
+  // Hotspot: 3 or more cases of the same emergency in one district in 7 days.
+  const weekAgo = Date.now() - 7 * 86400_000;
+  const counts = {};
+  for (const r of rows) {
+    if (Date.parse(r.at) < weekAgo || r.type === "unknown") continue;
+    const k = `${r.district}|${r.type}`;
+    counts[k] = (counts[k] || 0) + 1;
+  }
+  const hotspots = Object.entries(counts)
+    .filter(([, n]) => n >= 3)
+    .map(([k, n]) => ({ district: k.split("|")[0], type: k.split("|")[1], cases: n }))
+    .sort((a, b) => b.cases - a.cases);
+  send(res, 200, { total: rows.length, byType, byDistrict, hotspots, recent: rows.slice(-500).reverse() });
+}
+
+const voice = createVoice(DATA);
+
+// Twilio posts form-encoded fields; the simulator may use the query string.
+async function readForm(req, url) {
+  const q = Object.fromEntries(url.searchParams);
+  if (req.method !== "POST") return q;
+  let raw = "";
+  for await (const chunk of req) {
+    raw += chunk;
+    if (raw.length > 8192) break;
+  }
+  return { ...q, ...Object.fromEntries(new URLSearchParams(raw)) };
 }
 
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, "http://localhost");
     const p = decodeURIComponent(url.pathname);
+    if (p.startsWith("/voice/")) {
+      const step = p.slice(7);
+      if (!["incoming", "start", "emergency", "question"].includes(step)) return send(res, 404, { error: "not found" });
+      const form = await readForm(req, url);
+      return send(res, 200, voice[step](req, form), "text/xml; charset=utf-8");
+    }
     if (p === "/api/health") return send(res, 200, { ok: true, keysNeeded: false });
     if (p === "/api/log" && req.method === "POST") return await logCase(req, res);
     if (p === "/api/stats") return await stats(res);

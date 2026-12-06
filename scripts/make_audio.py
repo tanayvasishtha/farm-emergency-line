@@ -72,6 +72,8 @@ async def main() -> None:
     # Drop clips whose text no longer exists in the packs.
     keep = {Path(url).name for lang in index.values() for url in lang.values()}
     for old in OUT.glob("*/*.mp3"):
+        if old.parent.name == "ivr":  # phone-line menu prompts, made separately
+            continue
         if old.name not in keep:
             old.unlink()
     (OUT / "index.json").write_text(json.dumps(index, ensure_ascii=False, indent=1), encoding="utf-8")

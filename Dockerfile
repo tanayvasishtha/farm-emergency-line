@@ -8,7 +8,7 @@ RUN npm run build
 
 FROM node:22-alpine
 WORKDIR /app
-COPY package.json server.js ./
+COPY package.json server.js voice.js ./
 COPY data ./data
 COPY eval ./eval
 COPY web/src/lib/matcher.js ./web/src/lib/matcher.js
