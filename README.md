@@ -28,6 +28,15 @@ Maharashtra recorded 38,491 snakebite cases and 282 deaths in 2024-25, and made 
 
 Failure paths: two empty listens go straight to the 108 card. Speech that names no known emergency gets one clarifying question, then the general health triage.
 
+## Product around the line
+
+- **Family setup (30 seconds).** Save up to two family numbers on the phone. The 108 card then shows "WhatsApp Aai" and a call button for each, with the emergency, place and a map pin already written. A "send to your parents" link lets a younger relative set it up on an elder's phone. Numbers never leave the phone.
+- **ASHA mode.** An ASHA worker turns it on once with her name and village; cases she logs are tagged to that village for the district view.
+- **District view** (`/district`). Map of cases (location rounded to about 5 km), hotspot alerts (3 or more of the same emergency in a district in 7 days), cases logged by ASHA workers, and a CSV export for notifiable-disease reporting. A clearly labelled sample week shows the full view when the free host's log is empty.
+- **Phone line for basic phones** (`/voice/*`, simulator at `/phone`). The same flow as a phone call: press 1, 2 or 3 for Marathi, Hindi or Kannada, say what happened, hear the same recorded steps, ask one question. The server answers in Twilio's call markup (TwiML), so pointing a Twilio number's voice webhook at `https://<host>/voice/incoming` makes it live; no keys are stored here.
+- **Product page** (`/about`): how it works, for district health offices, safety and privacy.
+- **Answer time** on screen: seconds from understanding the emergency to the first first-aid step.
+
 ## Results
 
 `node eval/run.mjs` runs every phrase through the same matcher the app uses.
@@ -66,7 +75,7 @@ Pages: `/` the line, `/district` the case log, `/eval` record real phrases and c
 ## Limits, said plainly
 
 - **Medical text is not yet reviewed by a doctor.** It follows NCDC and MoHFW guidance, but every pack shows a "not reviewed" note until a clinician signs it off. Kannada was written by us and needs a native reviewer.
-- **The hospital list is a seed.** 19 government hospitals in Ratnagiri, Nashik, Pune, Kolhapur, Sangli and Solapur, with approximate coordinates. Anti-venom and ICU flags are assumed from facility type and not yet checked. Phone numbers are blank.
+- **The hospital list is a seed.** 60 government hospitals across 29 of Maharashtra's 36 districts. 41 were matched to their OpenStreetMap record for location; the first 19 have approximate coordinates. Anti-venom and ICU flags are assumed from facility type and not yet checked, which is why every hospital says "call to confirm". Phone numbers are blank until verified.
 - **Voices.** Fixed advice plays from recorded clips. The few lines that change per call use the phone's installed voices: without a Marathi voice they are read by the Hindi voice, and without a Kannada voice they are shown as text only.
 - **Offline.** The app shell, packs and hospital list are cached, so the guidance works with no signal. Chrome's speech recognition itself needs a connection on most phones, so offline input falls back to typing.
 

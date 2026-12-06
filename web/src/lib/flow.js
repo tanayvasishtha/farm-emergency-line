@@ -13,6 +13,7 @@
 
 import { prepareKeywords, matchEmergency, matchReply, matchQuestion } from "./matcher.js";
 import { listen, speak, hush, stopListening, clearTyped } from "./speech.js";
+import { loadProfile } from "./profile.js";
 import { parseCsv, nearestHospital, getPosition, placeName, townFromSpeech, formatCoords } from "./geo.js";
 
 export const LANGS = ["mr", "hi", "kn"];
@@ -53,6 +54,7 @@ export function createFlow(data, ui) {
   const pack = () => data.packs[lang];
 
   const cancelled = (id) => id !== runId;
+  let heardAt = null; // when the emergency was understood, for the answer-time badge
   const talk = (line) => speak(line, pack().voiceFallback, { clip: data.clips?.[lang]?.[line] });
 
   async function say(line, id) {
@@ -85,6 +87,10 @@ export function createFlow(data, ui) {
   async function readBlock(kind, title, lines, id) {
     if (cancelled(id)) throw new Error("cancelled");
     const itemId = ui.add({ kind, title, lines });
+    if (kind === "donot" && heardAt !== null) {
+      ui.timing?.(performance.now() - heardAt);
+      heardAt = null;
+    }
     ui.status("speaking");
     for (let i = 0; i < lines.length; i++) {
       if (cancelled(id)) throw new Error("cancelled");
@@ -141,7 +147,10 @@ export function createFlow(data, ui) {
       if (heard?.text) {
         ui.status("thinking");
         const m = matchEmergency(heard.text, data.kw);
-        if (m.primary) return m;
+        if (m.primary) {
+          heardAt = performance.now();
+          return m;
+        }
         if (attempt === 1) {
           await say(p.say.askWhich, id);
           continue;
@@ -203,11 +212,21 @@ export function createFlow(data, ui) {
     return hospital;
   }
 
+  // Anonymous case log for the district view. Location is rounded to about 5 km.
   function logCase(entry) {
+    const p = loadProfile();
+    const round = (v) => (typeof v === "number" ? Math.round(v * 20) / 20 : null);
     fetch("/api/log", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...entry, lang }),
+      body: JSON.stringify({
+        ...entry,
+        lang,
+        lat: round(entry.here?.lat),
+        lon: round(entry.here?.lon),
+        asha: p.asha?.on ? { village: (p.asha.village || "").slice(0, 40) } : null,
+        here: undefined,
+      }),
     }).catch(() => {});
   }
 
@@ -247,7 +266,7 @@ export function createFlow(data, ui) {
       const hospital = here ? await showHospital(eid, here, id) : null;
       await show108(p.emergencies[eid].name, label, id, here);
       if (cancelled(id)) return;
-      logCase({ type: eid, district: hospital?.district || "unknown", called108: false });
+      logCase({ type: eid, district: hospital?.district || "unknown", called108: false, here });
 
       if (match.secondary) {
         await say(fill(p.say.second, { name: p.emergencies[match.secondary].name }), id);

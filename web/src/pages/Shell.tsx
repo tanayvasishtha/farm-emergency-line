@@ -15,7 +15,7 @@ export function Shell({ title, subtitle, children }: { title: string; subtitle: 
           Open the line
         </a>
       </header>
-      <main className="mx-auto flex max-w-3xl flex-col gap-4 px-4 py-6">{children}</main>
+      <main className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-6">{children}</main>
     </div>
   );
 }

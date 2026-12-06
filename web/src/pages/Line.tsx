@@ -12,7 +12,12 @@ import {
   CheckIcon,
   MessageCircleQuestionIcon,
   Share2Icon,
+  SettingsIcon,
+  UsersIcon,
+  TimerIcon,
 } from "lucide-react";
+import { Setup, type Profile } from "@/components/Setup";
+import { loadProfile, savedContacts, applyBigText } from "@/lib/profile.js";
 import type { PersonaState } from "@/components/ai-elements/persona";
 import { Conversation, ConversationContent, ConversationScrollButton } from "@/components/ai-elements/conversation";
 import { Message, MessageContent } from "@/components/ai-elements/message";
@@ -114,6 +119,10 @@ export default function Line() {
   const [online, setOnline] = useState(navigator.onLine);
   const [micError, setMicError] = useState("");
   const [mode, setMode] = useState<"flow" | "questions" | "done">("flow");
+  const [profile, setProfile] = useState<Profile>(() => loadProfile() as Profile);
+  const [setupOpen, setSetupOpen] = useState(false);
+  const [answerMs, setAnswerMs] = useState<number | null>(null);
+  useEffect(() => applyBigText(profile.bigText), [profile.bigText]);
   const nextId = useRef(1);
 
   useEffect(() => {
@@ -141,6 +150,7 @@ export default function Line() {
       interim: (t: string) => setInterim(t),
       micError: (code: string) => setMicError(code),
       mode: (m: string) => setMode(m as "questions" | "done"),
+      timing: (ms: number) => setAnswerMs(ms),
     });
   }, [data]);
 
@@ -173,6 +183,7 @@ export default function Line() {
     setItems([]);
     setMicError("");
     setMode("flow");
+    setAnswerMs(null);
     setRunning(true);
     await flow.run();
     setRunning(flow.isRunning());
@@ -217,6 +228,15 @@ export default function Line() {
             <p className="text-xs text-muted-foreground">Maharashtra · 108</p>
           </div>
         </div>
+        <div className="flex items-center gap-1.5">
+        <button
+          onClick={() => setSetupOpen(true)}
+          aria-label={ui?.setupTitle}
+          className="relative grid size-11 place-items-center rounded-full border bg-card/80 shadow-sm backdrop-blur hover:bg-card"
+        >
+          <SettingsIcon className="size-[18px]" />
+          {savedContacts(profile).length > 0 && <span className="absolute top-2 right-2 size-2 rounded-full bg-[var(--go)]" />}
+        </button>
         <nav className="flex gap-0.5 rounded-full border bg-card/80 p-1 shadow-sm backdrop-blur" aria-label="Language">
           {(LANGS as Lang[]).map((l) => (
             <button
@@ -235,6 +255,7 @@ export default function Line() {
             </button>
           ))}
         </nav>
+        </div>
       </header>
 
       <main
@@ -310,6 +331,18 @@ export default function Line() {
             </div>
           )}
 
+          {!started && ui && savedContacts(profile).length === 0 && (
+            <button
+              onClick={() => setSetupOpen(true)}
+              className="flex w-full items-center gap-3 rounded-2xl border border-dashed border-primary/40 bg-primary/5 px-4 py-3 text-left transition-colors hover:bg-primary/10"
+            >
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
+                <UsersIcon className="size-4" />
+              </span>
+              <span className="text-sm font-semibold">{ui.setupCta}</span>
+            </button>
+          )}
+
           <div className="flex flex-wrap items-center justify-center gap-2">
             {pack && !pack.reviewed && !started && (
               <Badge variant="outline" className="border-dashed bg-card/60 font-normal text-muted-foreground">
@@ -329,11 +362,23 @@ export default function Line() {
         {/* ---- right: progress + conversation ---- */}
         {started && (
           <section className="flex min-h-0 min-w-0 flex-1 flex-col">
-            {ui && <Stepper steps={ui.steps} current={step} />}
+            {ui && (
+              <div className="flex items-center gap-2">
+                <div className="min-w-0 flex-1">
+                  <Stepper steps={ui.steps} current={step} />
+                </div>
+                {answerMs !== null && (
+                  <span className="flex shrink-0 items-center gap-1 rounded-full border bg-card/80 px-2.5 py-1 text-xs font-medium tabular-nums text-muted-foreground">
+                    <TimerIcon className="size-3" />
+                    {String(ui.timing).replace("{s}", (answerMs / 1000).toFixed(1))}
+                  </span>
+                )}
+              </div>
+            )}
             <Conversation className="min-h-0 flex-1">
               <ConversationContent className="gap-3 px-0 pt-3 pb-6">
                 {items.map((item) => (
-                  <FeedItem key={item.id} item={item} highlight={highlight} ui={ui} />
+                  <FeedItem key={item.id} item={item} highlight={highlight} ui={ui} contacts={savedContacts(profile)} />
                 ))}
               </ConversationContent>
               <ConversationScrollButton />
@@ -394,10 +439,12 @@ export default function Line() {
             </Button>
           </div>
           <p className="text-center text-[11px] text-muted-foreground">
-            First-aid text follows national guidelines (NCDC, MoHFW). It does not replace a doctor. In any doubt, call 108.
+            First-aid text follows national guidelines (NCDC, MoHFW). It does not replace a doctor. In any doubt, call 108.{" "}
+            <a href="/about" className="underline underline-offset-2">About</a>
           </p>
         </div>
       </footer>
+      <Setup open={setupOpen} onClose={() => setSetupOpen(false)} profile={profile} onSave={setProfile} ui={ui} />
     </div>
   );
 }
@@ -458,15 +505,17 @@ function Stepper({ steps, current }: { steps: string[]; current: number }) {
 
 // Message for the family: what happened, where, and a map pin. They are often
 // the first to arrive, before 108.
-function whatsappLink(item: Item) {
+function whatsappLink(item: Item, to = "") {
   const here = item.meta?.here as { lat: number; lon: number } | null | undefined;
   const lines = [`🚨 ${item.meta?.name ?? ""}`, `📍 ${item.meta?.place ?? ""}`];
   if (here) lines.push(`https://maps.google.com/?q=${here.lat.toFixed(5)},${here.lon.toFixed(5)}`);
   lines.push("Farm Emergency Line · 108");
-  return `https://wa.me/?text=${encodeURIComponent(lines.join("\n"))}`;
+  return `https://wa.me/${to}?text=${encodeURIComponent(lines.join("\n"))}`;
 }
 
-function FeedItem({ item, highlight, ui }: { item: Item; highlight: { id: number; index: number }; ui: UiText | undefined }) {
+type SavedContact = { name: string; phone: string; wa: string };
+
+function FeedItem({ item, highlight, ui, contacts = [] }: { item: Item; highlight: { id: number; index: number }; ui: UiText | undefined; contacts?: SavedContact[] }) {
   if (item.kind === "say") {
     return (
       <Message from="assistant">
@@ -593,12 +642,30 @@ function FeedItem({ item, highlight, ui }: { item: Item; highlight: { id: number
             {ui?.call108}
           </a>
         </Button>
-        <Button asChild className="mt-2 h-12 w-full rounded-2xl bg-[#25D366] text-base font-semibold text-[#0b3d1f] hover:bg-[#25D366]/90">
-          <a href={whatsappLink(item)} target="_blank" rel="noopener noreferrer">
-            <Share2Icon />
-            {ui?.shareFamily}
-          </a>
-        </Button>
+        {contacts.length > 0 ? (
+          contacts.map((c) => (
+            <div key={c.wa} className="mt-2 grid grid-cols-[1fr_auto] gap-2">
+              <Button asChild className="h-12 rounded-2xl bg-[#25D366] text-base font-semibold text-[#0b3d1f] hover:bg-[#25D366]/90">
+                <a href={whatsappLink(item, c.wa)} target="_blank" rel="noopener noreferrer">
+                  <Share2Icon />
+                  <span className="truncate">{String(ui?.whatsappPerson).replace("{name}", c.name || c.phone)}</span>
+                </a>
+              </Button>
+              <Button asChild variant="outline" className="h-12 rounded-2xl border-white/30 bg-white/10 text-[oklch(0.97_0.012_85)] hover:bg-white/20" aria-label={String(ui?.callPerson).replace("{name}", c.name || c.phone)}>
+                <a href={`tel:+${c.wa}`}>
+                  <PhoneIcon />
+                </a>
+              </Button>
+            </div>
+          ))
+        ) : (
+          <Button asChild className="mt-2 h-12 w-full rounded-2xl bg-[#25D366] text-base font-semibold text-[#0b3d1f] hover:bg-[#25D366]/90">
+            <a href={whatsappLink(item)} target="_blank" rel="noopener noreferrer">
+              <Share2Icon />
+              {ui?.shareFamily}
+            </a>
+          </Button>
+        )}
       </div>
     );
   }
