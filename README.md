@@ -10,6 +10,8 @@ Live: https://farm-emergency-line.onrender.com (Chrome, allow the mic; add `?at=
 
 Demo video: https://youtu.be/FuI7I5Y7Hdk (the caller in the demo is a synthetic Marathi and Hindi voice fed into Chrome's own speech recognition; everything after that is the live app)
 
+[![The Marathi start screen: a voice orb to press and speak, and tap buttons for snake, scorpion, pesticide, dog bite, heat, chest pain, bleeding, burns, broken bones and fever](docs/hero.png)](https://farm-emergency-line.onrender.com)
+
 ## The problem
 
 Maharashtra recorded 38,491 snakebite cases and 282 deaths in 2024-25, and made snakebite a notifiable disease in August 2026 (Free Press Journal, 18 Aug 2026). India loses about 58,000 people a year to snakebite (Million Death Study, eLife 2020). In the first minutes families often do the wrong thing: a tight tourniquet, cutting the wound, a faith healer, then a hospital with no anti-venom. Pesticide poisoning during spraying, scorpion stings, dog bites and heat stroke follow the same pattern. The person holding the phone is panicking, often can't read well, and has their hands on the patient. Typing is the wrong input.
