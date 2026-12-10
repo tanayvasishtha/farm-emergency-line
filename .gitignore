@@ -3,3 +3,5 @@ web/dist/
 logs/
 .env
 *.log
+eval/speech/clips/
+eval/speech/raw-*.json

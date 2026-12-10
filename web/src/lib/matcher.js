@@ -55,11 +55,17 @@ function allowedSlips(word) {
 const LATIN_ENDINGS = new Set(["s", "ne", "ko", "la", "ni", "le", "ane", "yane", "ala", "chya", "cha", "che"]);
 const isLatin = (s) => /^[a-z0-9]+$/.test(s);
 
-function hasEnding(tok, kw) {
+// Kannada case endings run longer ("ಬೆಂಕಿಯಲ್ಲಿ" = ಬೆಂಕಿ + ಯಲ್ಲಿ), so it gets more room.
+const isKannada = (s) => /[\u0C80-\u0CFF]/.test(s);
+
+function hasEnding(tok, kw, known) {
   if (!tok.startsWith(kw)) return false;
   const rest = tok.slice(kw.length);
   if (isLatin(kw)) return LATIN_ENDINGS.has(rest);
-  return [...rest].length <= 4;
+  if ([...rest].length <= (isKannada(kw) ? 6 : 4)) return true;
+  // Two words written as one ("ಚೇಳುಕುಟುಕಿದೆ" = ಚೇಳು + ಕುಟುಕಿದೆ): the rest starts with another keyword.
+  if (known) for (const k of known) if ([...k].length >= 3 && rest.startsWith(k)) return true;
+  return false;
 }
 
 // True when keyword `kw` (already normalised) appears in the normalised text.
@@ -72,7 +78,7 @@ export function hasWord(normText, tokens, kw, known) {
   const slips = allowedSlips(kw);
   for (const tok of tokens) {
     if (tok === kw) return true;
-    if (kwLen >= 3 && hasEnding(tok, kw)) return true;
+    if (kwLen >= 3 && hasEnding(tok, kw, known)) return true;
     if (slips && !known?.has(tok) && editDistance(tok, kw, slips) <= slips) return true;
   }
   return false;
