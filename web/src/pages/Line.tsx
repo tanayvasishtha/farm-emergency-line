@@ -4,6 +4,7 @@ import {
   PhoneIcon,
   RotateCcwIcon,
   SendIcon,
+  SkipForwardIcon,
   HospitalIcon,
   MapPinIcon,
   OctagonXIcon,
@@ -219,6 +220,7 @@ export default function Line() {
   const ui: UiText | undefined = pack?.ui;
   const started = items.length > 0;
   const step = items.reduce((max, it) => Math.max(max, STEP_OF[it.kind] ?? -1), -1);
+  const canSkip = running && step >= 0 && (mode === "flow" || status === "speaking");
   const micLabel = status === "listening" ? ui?.listening : status === "speaking" ? ui?.speaking : ui?.tap;
 
   return (
@@ -435,10 +437,16 @@ export default function Line() {
             </Button>
           </form>
           <div className="flex gap-2">
-            <Button variant="outline" className="h-12 flex-1 rounded-2xl bg-card text-base" onClick={reset}>
+            <Button variant="outline" className={cn("h-12 rounded-2xl bg-card text-base", canSkip ? "w-12 shrink-0" : "flex-1")} onClick={reset} aria-label={ui?.again}>
               <RotateCcwIcon />
-              {ui?.again}
+              {!canSkip && ui?.again}
             </Button>
+            {canSkip && (
+              <Button variant="outline" className="h-12 flex-1 rounded-2xl border-primary/40 bg-primary/10 text-base font-semibold text-primary" onClick={() => flow?.next()}>
+                {ui?.next}
+                <SkipForwardIcon />
+              </Button>
+            )}
             <Button asChild className="h-12 rounded-2xl bg-destructive px-6 text-lg font-bold text-white shadow-[0_8px_20px_-8px_oklch(0.52_0.2_27/0.8)] hover:bg-destructive/90">
               <a href="tel:108">
                 <PhoneIcon />

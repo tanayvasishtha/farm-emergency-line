@@ -70,6 +70,7 @@ export function createFlow(data, ui) {
   const pack = () => data.packs[lang];
 
   const cancelled = (id) => id !== runId;
+  let skipBlock = false; // "next" was tapped: leave the rest of this card unread
   let lastEid = null; // the emergency just handled, for questions typed after the flow ends
   let heardAt = null; // when the emergency was understood, for the answer-time badge
   const talk = (line) => speak(line, pack().voiceFallback, { clip: data.clips?.[lang]?.[line] });
@@ -122,7 +123,8 @@ export function createFlow(data, ui) {
       heardAt = null;
     }
     ui.status("speaking");
-    for (let i = 0; i < lines.length; i++) {
+    skipBlock = false;
+    for (let i = 0; i < lines.length && !skipBlock; i++) {
       if (cancelled(id)) throw new Error("cancelled");
       ui.highlight(itemId, i);
       await talk(lines[i]);
@@ -357,6 +359,11 @@ export function createFlow(data, ui) {
     run,
     reset,
     followUp,
+    // Stop reading the current card and move on. The card stays on screen.
+    next() {
+      skipBlock = true;
+      hush();
+    },
     isRunning: () => running,
     setLang(l) {
       lang = l;
