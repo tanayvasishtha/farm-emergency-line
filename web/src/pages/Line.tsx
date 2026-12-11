@@ -27,7 +27,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { LANGS, createFlow, loadData } from "@/lib/flow.js";
-import { submitTyped, canListen, unlockAudio } from "@/lib/speech.js";
+import { submitTyped, canHear, unlockAudio } from "@/lib/speech.js";
 import { cueFor } from "@/lib/cues.js";
 
 // The animated orb (Rive, WebGL) loads after the page so the line itself appears at once.
@@ -314,8 +314,8 @@ export default function Line() {
 
           <StatusPill status={status} label={micLabel} interim={interim} listening={ui?.listening} />
 
-          {!canListen && ui && <p className="text-center text-sm text-destructive">{ui.notSupported}</p>}
-          {canListen && micError && ui && (
+          {!canHear() && ui && <p className="text-center text-sm text-destructive">{ui.notSupported}</p>}
+          {canHear() && micError && ui && (
             <p role="alert" className="max-w-xs rounded-2xl border border-destructive/30 bg-destructive/5 px-4 py-2 text-center text-sm text-destructive">
               {ui.micBlocked}
             </p>

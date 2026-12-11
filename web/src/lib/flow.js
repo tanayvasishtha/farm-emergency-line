@@ -12,7 +12,7 @@
 //   ui.mode(name)           -> "questions" while follow-up questions are open, then "done"
 
 import { prepareKeywords, matchEmergency, matchReply, matchQuestion, isGoodbye } from "./matcher.js";
-import { canListen, listen, speak, hush, stopListening, clearTyped } from "./speech.js";
+import { canHear, listen, speak, hush, stopListening, clearTyped, enableServerSpeech } from "./speech.js";
 import { loadProfile } from "./profile.js";
 import { parseCsv, nearestHospital, getPosition, placeName, townFromSpeech, formatCoords } from "./geo.js";
 
@@ -26,6 +26,7 @@ export async function loadData() {
     get("/data/hospitals.csv"),
     ...LANGS.map((l) => get(`/data/packs/${l}.json`)),
   ]);
+  fetch("/api/health").then((r) => r.json()).then((h) => enableServerSpeech(h.serverSpeech)).catch(() => {});
   // Recorded clips are optional: without the index the phone's voice is used.
   const clips = await fetch("/data/audio/index.json").then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
   return {
@@ -39,6 +40,10 @@ export async function loadData() {
 
 const fill = (tpl, vars) => tpl.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? "");
 const MAX_HOSPITAL_KM = 120;
+// Distances are recorded for each km up to 30 and every 5 km after that.
+const spokenKm = (km) => (km <= 30 ? Math.max(1, Math.round(km)) : Math.min(MAX_HOSPITAL_KM, 5 * Math.round(km / 5)));
+// The same split as part_lines() in scripts/make_audio.py: "Nearest hospital: X" + "about 12 km. Call first."
+const splitAt = (tpl, sep) => [tpl.slice(0, tpl.indexOf(sep)) + ".", tpl.slice(tpl.indexOf(sep) + sep.length)];
 const QUESTION_TURNS = 4;
 
 // Opening WhatsApp or the dialer puts this page in the background. Wait for the
@@ -74,6 +79,15 @@ export function createFlow(data, ui) {
   let lastEid = null; // the emergency just handled, for questions typed after the flow ends
   let heardAt = null; // when the emergency was understood, for the answer-time badge
   const talk = (line) => speak(line, pack().voiceFallback, { clip: data.clips?.[lang]?.[line] });
+
+  // A line that changes per call, spoken as recorded parts. "Next" skips the rest.
+  async function talkParts(parts, id) {
+    skipBlock = false;
+    for (const part of parts) {
+      if (cancelled(id) || skipBlock) return;
+      await talk(part);
+    }
+  }
 
   async function say(line, id) {
     if (cancelled(id)) throw new Error("cancelled");
@@ -199,7 +213,7 @@ export function createFlow(data, ui) {
   async function findEmergency(id) {
     const p = pack();
     for (let attempt = 1; attempt <= 2; attempt++) {
-      const heard = await hear(id, { maxMs: 8000, silenceMs: 1500 });
+      const heard = await hear(id, { maxMs: 8000, silenceMs: 1500, second: attempt === 2 });
       if (heard?.text) {
         ui.status("thinking");
         const m = matchEmergency(heard.text, data.kw);
@@ -244,7 +258,7 @@ export function createFlow(data, ui) {
     const line = fill(p.say.card108, { name: nameLine, place: placeLabel });
     ui.add({ kind: "card108", title: p.ui.card108, lines: [line], meta: { name: nameLine, place: placeLabel, here } });
     ui.status("speaking");
-    await talk(line);
+    await talkParts(splitAt(p.say.card108, ". ").map((t) => fill(t, { name: nameLine, place: placeLabel })), id);
     ui.status("idle");
   }
 
@@ -257,12 +271,12 @@ export function createFlow(data, ui) {
       await say(p.say.noHospital, id);
       return null;
     }
-    const km = Math.max(1, Math.round(hospital.km));
+    const km = spokenKm(hospital.km);
     const localName = hospital[`name_${lang}`] || hospital.name;
     const line = fill(p.say.hospitalLine, { hospital: localName, km });
     ui.add({ kind: "hospital", title: p.ui.hospital, lines: [line], meta: { hospital, km } });
     ui.status("speaking");
-    await talk(line);
+    await talkParts(splitAt(p.say.hospitalLine, ", ").map((t) => fill(t, { hospital: localName, km })), id);
     ui.status("idle");
     if (cancelled(id)) throw new Error("cancelled");
     return hospital;
@@ -308,10 +322,10 @@ export function createFlow(data, ui) {
 
       await say(fill(p.say.confirm, { name: p.emergencies[match.primary].name }), id);
       // Without speech recognition listen() allows three times as long for typing.
-      const reply = await hear(id, { maxMs: canListen ? 3000 : 1000, silenceMs: 900 });
+      const reply = await hear(id, { maxMs: canHear() ? 3000 : 1000, silenceMs: 900 });
       if (reply && matchReply(reply.display || reply.text, data.kw) === "no") {
         await say(p.say.askWhich, id);
-        const again = await hear(id, { maxMs: 6000 });
+        const again = await hear(id, { maxMs: 6000, second: true });
         const m2 = again ? matchEmergency(again.text, data.kw) : null;
         if (!again?.text) return await giveUpTo108(id);
         match = m2?.primary ? m2 : GENERAL;

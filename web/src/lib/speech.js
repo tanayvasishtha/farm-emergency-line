@@ -6,6 +6,17 @@ const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 export const canListen = Boolean(Recognition);
 export const canSpeak = "speechSynthesis" in window;
 
+// Second engine on our own server (see listen.js). Off unless the server has a
+// key. Used when the browser has no recognition, when its recognition fails, or
+// when the caller asks for it after a first try that was not understood.
+const canRecord = typeof MediaRecorder !== "undefined" && Boolean(navigator.mediaDevices?.getUserMedia);
+let serverSpeech = false;
+let browserFailed = !canListen;
+export function enableServerSpeech(on) {
+  serverSpeech = Boolean(on) && canRecord;
+}
+export const canHear = () => canListen || serverSpeech;
+
 let typedWaiter = null;
 let queuedText = null;
 let activeRecognition = null;
@@ -54,13 +65,14 @@ const FATAL = new Set(["not-allowed", "service-not-allowed", "audio-capture", "n
 // and our own silence timer decides when the person has finished.
 const isAndroid = typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent);
 
-export function listen(lang, { maxMs = 8000, silenceMs = 1500, onInterim, onMicError, onReady } = {}) {
+export function listen(lang, { maxMs = 8000, silenceMs = 1500, onInterim, onMicError, onReady, second = false } = {}) {
   if (queuedText) {
     const text = queuedText;
     queuedText = null;
     return Promise.resolve({ text, confidence: 1, via: "typed" });
   }
-  if (!canListen) onReady?.();
+  const onServer = serverSpeech && navigator.onLine && (browserFailed || second);
+  if (!canListen && !onServer) onReady?.();
   const { promise: typed, release } = waitForTyped();
   let started = Date.now();
   const typedUntil = (ms) =>
@@ -69,10 +81,10 @@ export function listen(lang, { maxMs = 8000, silenceMs = 1500, onInterim, onMicE
       return res;
     });
   // No speech recognition at all: typing (or Wispr Flow dictation) is the input, so allow more time.
-  if (!canListen) return typedUntil(maxMs * 3);
+  if (!canListen && !onServer) return typedUntil(maxMs * 3);
 
   let cancelled = false;
-  const spoken = new Promise((resolve) => {
+  const spoken = onServer ? recordAndSend(lang, { maxMs, silenceMs, onMicError, onReady }, () => { cancelled = true; }) : new Promise((resolve) => {
     const rec = new Recognition();
     activeRecognition = rec;
     rec.lang = lang;
@@ -153,6 +165,11 @@ export function listen(lang, { maxMs = 8000, silenceMs = 1500, onInterim, onMicE
     rec.onerror = (e) => {
       if (FATAL.has(e.error)) {
         fatal = true;
+        // The browser's engine is missing or unreachable, not the mic: use ours from now on.
+        if (serverSpeech && e.error !== "not-allowed" && e.error !== "audio-capture") {
+          browserFailed = true;
+          return;
+        }
         onMicError?.(e.error);
       }
     };
@@ -184,6 +201,82 @@ export function listen(lang, { maxMs = 8000, silenceMs = 1500, onInterim, onMicE
     release();
     return result;
   });
+}
+
+// Record one sentence and have the server transcribe it. Stops after `silenceMs`
+// of quiet once the person has spoken, or after `maxMs`.
+const RECORD_TYPES = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
+const SPEECH_OVER_NOISE = 2.2; // louder than the room by this factor counts as speech
+const MIN_LEVEL = 0.012;
+
+async function recordAndSend(lang, { maxMs, silenceMs, onMicError, onReady }, onCancel) {
+  let stop = () => {};
+  let dropped = false;
+  const cancel = () => {
+    dropped = true;
+    onCancel();
+    if (cancelActive === cancel) cancelActive = null;
+    stop();
+  };
+  cancelActive = cancel;
+
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+  } catch (e) {
+    if (cancelActive === cancel) cancelActive = null;
+    onMicError?.(e.name === "NotFoundError" ? "audio-capture" : "not-allowed");
+    return null;
+  }
+  const ac = new AudioContext();
+  let timer = null;
+  try {
+    if (dropped) return null;
+    const meter = ac.createAnalyser();
+    ac.createMediaStreamSource(stream).connect(meter);
+    ac.resume().catch(() => {});
+    const samples = new Float32Array(meter.fftSize);
+    const mimeType = RECORD_TYPES.find((t) => MediaRecorder.isTypeSupported(t));
+    const rec = new MediaRecorder(stream, mimeType ? { mimeType, audioBitsPerSecond: 32000 } : undefined);
+    const parts = [];
+    rec.ondataavailable = (e) => e.data.size && parts.push(e.data);
+    const stopped = new Promise((r) => { rec.onstop = r; });
+    stop = () => rec.state !== "inactive" && rec.stop();
+    rec.start();
+    onReady?.();
+
+    const began = Date.now();
+    let room = null;
+    let lastLoud = 0;
+    timer = setInterval(() => {
+      meter.getFloatTimeDomainData(samples);
+      const level = Math.sqrt(samples.reduce((a, x) => a + x * x, 0) / samples.length);
+      // The room level follows quiet quickly and loudness slowly, so a running tractor is not taken for speech.
+      room = room === null ? level : level < room ? room * 0.7 + level * 0.3 : room * 0.99 + level * 0.01;
+      const now = Date.now();
+      if (level > MIN_LEVEL && level > room * SPEECH_OVER_NOISE) lastLoud = now;
+      if (now - began > maxMs || (lastLoud && now - lastLoud > silenceMs)) stop();
+    }, 60);
+    await stopped;
+    if (dropped || !parts.length) return null;
+
+    const type = (rec.mimeType || mimeType || "audio/webm").split(";")[0];
+    const res = await fetch(`/api/listen?lang=${lang.slice(0, 2)}`, { method: "POST", headers: { "Content-Type": type }, body: new Blob(parts, { type }), signal: AbortSignal.timeout(10000) });
+    if (!res.ok) {
+      // Down or out of quota: go back to what the browser offers.
+      if (res.status !== 400) serverSpeech = false;
+      return null;
+    }
+    const { text } = await res.json();
+    return text && !dropped ? { text, display: text, confidence: 1, via: "voice" } : null;
+  } catch {
+    return null;
+  } finally {
+    clearInterval(timer);
+    stream.getTracks().forEach((t) => t.stop());
+    ac.close().catch(() => {});
+    if (cancelActive === cancel) cancelActive = null;
+  }
 }
 
 export function stopListening() {

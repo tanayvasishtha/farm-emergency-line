@@ -5,6 +5,8 @@ services:
       - "3000:3000"
     environment:
       - PORT=3000
+      # Optional: a second speech engine for browsers without their own. The app works without it.
+      - SARVAM_API_KEY=${SARVAM_API_KEY:-}
     volumes:
       - case-log:/app/logs
     restart: unless-stopped

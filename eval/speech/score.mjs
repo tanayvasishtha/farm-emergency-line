@@ -10,6 +10,7 @@ import { prepareKeywords, matchEmergency } from "../../web/src/lib/matcher.js";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(here, "..", "..");
 const rawFile = process.argv[2] || path.join(here, readdirSync(here).filter((f) => /^raw-.*\.json$/.test(f)).sort().pop());
+const sarvam = path.basename(rawFile).includes("sarvam");
 const rows = JSON.parse(readFileSync(rawFile, "utf8"));
 const kw = prepareKeywords(JSON.parse(readFileSync(path.join(root, "data/keywords.json"), "utf8")));
 
@@ -30,10 +31,10 @@ const cell = (f) => {
 };
 
 const lines = [];
-lines.push("# End-to-end speech test");
+lines.push(sarvam ? "# End-to-end speech test: Sarvam Saaras v4" : "# End-to-end speech test");
 lines.push("");
 lines.push(`Run: ${path.basename(rawFile)}. ${scored.length} clips: 16 situations (15 emergencies + general illness) x 3 languages x 2 neural voices (one male, one female) x 3 sound conditions.`);
-lines.push("Each clip went through Google Chrome's own speech recognition (the engine the app uses), then the app's matcher. A clip counts as correct only if the matched emergency is the one the sentence described.");
+lines.push((sarvam ? "Each clip went through the optional second engine, Sarvam Saaras v4, via the app's /api/listen," : "Each clip went through Google Chrome's own speech recognition (the engine the app uses),") + " then the app's matcher. A clip counts as correct only if the matched emergency is the one the sentence described.");
 lines.push("");
 lines.push("Limits: the voices are synthetic, not villagers; the noise is synthetic wind and engine hum. Real speakers are measured separately on /test.");
 lines.push("");
@@ -56,5 +57,5 @@ if (misses.length) {
   for (const m of misses) lines.push(`| ${m.lang} | ${m.condition} | ${m.expect} | ${m.got ?? "none"} | ${m.heardNothing ? "(nothing)" : m.top} |`);
 }
 const md = lines.join("\n") + "\n";
-writeFileSync(path.join(here, "RESULTS.md"), md);
+writeFileSync(path.join(here, sarvam ? "RESULTS-sarvam.md" : "RESULTS.md"), md);
 console.log(md);

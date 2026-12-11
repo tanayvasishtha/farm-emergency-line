@@ -18,10 +18,10 @@ Maharashtra recorded 38,491 snakebite cases and 282 deaths in 2024-25, and made 
 
 ## How it works
 
-1. **Listen.** Browser speech recognition (`mr-IN`, `hi-IN`, `kn-IN`) with up to 3 alternatives per phrase. A text box accepts typed text or Wispr Flow dictation as the same input.
+1. **Listen.** Browser speech recognition (`mr-IN`, `hi-IN`, `kn-IN`) with up to 3 alternatives per phrase. A text box accepts typed text or Wispr Flow dictation as the same input. Optional second engine: set `SARVAM_API_KEY` and the server forwards a short clip to Sarvam's Saaras v4 (`listen.js`), with the emergency words as key terms. The app uses it when the browser has no recognition (Firefox, some iPhones), when Chrome's engine is unreachable, and for the second try after a first try that was not understood. Without the key nothing changes. Audio is never stored; with the key set it goes to Sarvam for transcription, as Chrome's own recognition goes to Google.
 2. **Match** (`web/src/lib/matcher.js`). Normalises script and spelling (nukta, anusvara, punctuation), then looks for words that name an emergency (saap, vinchu, aushadh, kutra, oon) across all language packs at once, so mixed Marathi-Hindi-English works. Words that only describe ("chavla", "padla") count only when they point to one emergency. Small spelling slips are tolerated. Two emergencies in one sentence are ordered by danger (pesticide, snake, heat, scorpion, dog).
 3. **Confirm.** One short question ("साप चावला, बरोबर?"). Silence counts as yes, because speed matters more.
-4. **Speak fixed guidance.** Every fixed line is pre-recorded with neural Marathi, Hindi and Kannada voices (`scripts/make_audio.py`, 450 clips in `data/audio`), so every phone hears the same clear voice, offline. Lines that change per call (hospital, distance, place) use the phone's own speech engine. "Do not" first, then "do now", from `data/packs/<lang>.json`. The text is fixed and taken from national guidelines (sources in `data/emergencies.json`). No AI writes medical advice.
+4. **Speak fixed guidance.** Every fixed line is pre-recorded with neural Marathi, Hindi and Kannada voices (`scripts/make_audio.py`, 450 clips in `data/audio`), so every phone hears the same clear voice, offline. The hospital and 108 lines are recorded in parts too (each hospital, each distance, each emergency: 840 clips in all), so only the place name falls back to the phone's own voice. "Do not" first, then "do now", from `data/packs/<lang>.json`. The text is fixed and taken from national guidelines (sources in `data/emergencies.json`). No AI writes medical advice.
 5. **Hospital.** GPS plus `data/hospitals.csv`: the nearest government hospital, named in the caller's language ("उपजिल्हा रुग्णालय चिपळूण"), with the right capability (anti-venom for snakebite, ICU for pesticide, rabies vaccine for dog bite). Labelled "call to confirm".
 6. **108 card.** The emergency and the location, read aloud, with a call button, and a button that sends the same text plus a map pin to family on WhatsApp (in a village the first help is often a relative with a bike). No GPS: it asks for the village or town name.
 7. **Follow-up questions by voice.** After the 108 card the person can keep asking: "पाणी देऊ का?", "haldi laga dein?", "किती वेळ धरू?", "पैसे लागतील का?". Eight topics (water, home remedies, healer, ice, tablets, cost, how long, moving the patient) have fixed answers per emergency in all three languages, also recorded. Anything else gets "call 104 for a doctor".
@@ -58,7 +58,7 @@ The seed set is self-written, so 100% only shows the rules do what we meant. The
 docker compose up --build
 ```
 
-Open http://localhost:3000 in Chrome (speech recognition needs Chrome or Edge). No keys, no `.env` needed.
+Open http://localhost:3000 in Chrome (speech recognition needs Chrome or Edge, or the optional `SARVAM_API_KEY` for other browsers). No keys, no `.env` needed.
 
 Without Docker (Node 20+):
 
@@ -79,7 +79,7 @@ Pages: `/` the line, `/district` the case log, `/eval` record real phrases and c
 
 - **Medical text is not yet reviewed by a doctor.** It follows NCDC and MoHFW guidance, but every pack shows a "not reviewed" note until a clinician signs it off. Kannada was written by us and needs a native reviewer.
 - **The hospital list is a seed.** 65 government hospitals: 60 across 29 of Maharashtra's 36 districts, and 5 around Bengaluru. 46 were matched to their OpenStreetMap record for location; the first 19 have approximate coordinates. Anti-venom and ICU flags are assumed from facility type and not yet checked, which is why every hospital says "call to confirm". Phone numbers are blank until verified.
-- **Voices.** Fixed advice plays from recorded clips. The few lines that change per call use the phone's installed voices: without a Marathi voice they are read by the Hindi voice, and without a Kannada voice they are shown as text only.
+- **Voices.** Everything is recorded except the place name in the 108 line, which uses the phone's installed voice: without a Marathi voice it is read by the Hindi voice, and without a Kannada voice it is shown as text only.
 - **Offline.** The app shell, packs and hospital list are cached, so the guidance works with no signal. Chrome's speech recognition itself needs a connection on most phones, so offline input falls back to typing.
 
 - **Case log on the free live link.** Render's free plan has no persistent disk, so `/district` starts empty after each deploy or sleep. Docker Compose keeps it in a volume.

@@ -8,6 +8,7 @@ import { existsSync, statSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createVoice } from "./voice.js";
+import { createListener } from "./listen.js";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = process.env.WEB_DIR || path.join(ROOT, "web", "dist");
@@ -94,14 +95,15 @@ async function readLog() {
 
 // The log endpoint is public on the live link, so cap writes per address.
 const hits = new Map();
-function tooMany(req) {
-  const ip = (req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").toString().split(",")[0].trim();
+function tooMany(req, bucket = "log", perMinute = 40) {
+  // A whole hall or village can share one address, so the limit is per use and not tight.
+  const ip = bucket + (req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").toString().split(",")[0].trim();
   const now = Date.now();
   const recent = (hits.get(ip) || []).filter((t) => now - t < 60_000);
   recent.push(now);
   hits.set(ip, recent);
   if (hits.size > 5000) hits.clear();
-  return recent.length > 20;
+  return recent.length > perMinute;
 }
 
 async function logCase(req, res) {
@@ -160,6 +162,7 @@ async function stats(res) {
 }
 
 const voice = createVoice(DATA);
+const listener = createListener(DATA);
 
 // Twilio posts form-encoded fields; the simulator may use the query string.
 async function readForm(req, url) {
@@ -183,8 +186,13 @@ const server = http.createServer(async (req, res) => {
       const form = await readForm(req, url);
       return send(res, 200, voice[step](req, form, logPhoneCase(req)), "text/xml; charset=utf-8");
     }
-    if (p === "/api/health") return send(res, 200, { ok: true, keysNeeded: false });
+    if (p === "/api/health") return send(res, 200, { ok: true, keysNeeded: false, serverSpeech: listener.enabled });
     if (p === "/api/log" && req.method === "POST") return await logCase(req, res);
+    if (p === "/api/listen" && req.method === "POST") {
+      if (tooMany(req, "listen", 60)) return send(res, 429, { error: "too many requests" });
+      const { status, body } = await listener.transcribe(req, url.searchParams.get("lang"));
+      return send(res, status, body);
+    }
     if (p === "/api/stats") return await stats(res);
     if (p.startsWith("/data/")) return await serveFile(res, DATA, p.slice(6), req.headers.range);
     const file = path.join(PUBLIC, p);
