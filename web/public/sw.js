@@ -2,7 +2,7 @@
 // clips. Hashed files (built assets, clips) are cache-first because they never
 // change. Everything else tries the network for 3 seconds, then falls back to
 // the cache, so a weak signal does not leave the screen hanging.
-const CACHE = "fel-v4";
+const CACHE = "fel-v5";
 const SHELL = [
   "/",
   "/icon.svg",
@@ -39,7 +39,30 @@ async function store(req, res) {
 
 async function cacheFirst(req) {
   const hit = await caches.match(req);
-  return hit || store(req, await fetch(req));
+  if (hit) return hit;
+  const res = await fetch(req);
+  // A missing file can come back as the app's HTML page. Never keep that under a script or clip name.
+  return (res.headers.get("content-type") || "").includes("text/html") ? res : store(req, res);
+}
+
+// Clips are cached whole. When the browser asks for part of one (Safari always
+// does), cut that part out of the cached copy, so clips also play offline.
+async function clip(req) {
+  const full = await cacheFirst(new Request(req.url));
+  const m = /^bytes=(\d+)-(\d*)$/.exec(req.headers.get("range") || "");
+  if (!m || !full.ok) return full;
+  const body = await full.arrayBuffer();
+  const start = Number(m[1]);
+  const end = m[2] ? Math.min(Number(m[2]), body.byteLength - 1) : body.byteLength - 1;
+  return new Response(body.slice(start, end + 1), {
+    status: 206,
+    headers: {
+      "Content-Type": "audio/mpeg",
+      "Accept-Ranges": "bytes",
+      "Content-Range": `bytes ${start}-${end}/${body.byteLength}`,
+      "Content-Length": String(end - start + 1),
+    },
+  });
 }
 
 async function networkThenCache(req) {
@@ -58,6 +81,6 @@ async function networkThenCache(req) {
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== location.origin || url.pathname.startsWith("/api/")) return;
-  const hashed = url.pathname.startsWith("/assets/") || url.pathname.startsWith("/data/audio/") && url.pathname.endsWith(".mp3");
-  e.respondWith(hashed ? cacheFirst(e.request) : networkThenCache(e.request));
+  if (url.pathname.startsWith("/data/audio/") && url.pathname.endsWith(".mp3")) return e.respondWith(clip(e.request));
+  e.respondWith(url.pathname.startsWith("/assets/") ? cacheFirst(e.request) : networkThenCache(e.request));
 });

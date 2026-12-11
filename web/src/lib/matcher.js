@@ -105,6 +105,7 @@ export function prepareKeywords(raw) {
     no: prep(raw.no),
     repeat: prep(raw.repeat),
     next: prep(raw.next),
+    done: prep(raw.done),
     faq: Object.entries(raw.faq || {}).map(([topic, words]) => [topic, prep(words)]),
   };
 }
@@ -160,7 +161,18 @@ export function matchReply(text, kw) {
   const yes = any(kw.yes);
   if (any(kw.no) && !yes) return "no";
   if (yes) return "yes";
+  if (any(kw.done)) return "done";
   return null;
+}
+
+// "Nahi", "bas", "dhanyavaad" after "anything else?" ends the questions. Kept to
+// short replies that name no topic and no emergency, so "shwas yet nahi" (not
+// breathing) never counts as goodbye.
+export function isGoodbye(text, kw) {
+  const reply = matchReply(text, kw);
+  if (reply !== "no" && reply !== "done") return false;
+  if (normalize(text).split(" ").length > 4) return false;
+  return !matchQuestion(text, kw) && !matchEmergency(text, kw).primary;
 }
 
 // Follow-up question ("paani deu ka?") -> topic id, or null. Topics are checked

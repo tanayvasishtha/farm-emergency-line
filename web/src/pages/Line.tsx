@@ -26,7 +26,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { LANGS, createFlow, loadData } from "@/lib/flow.js";
-import { submitTyped, canListen } from "@/lib/speech.js";
+import { submitTyped, canListen, unlockAudio } from "@/lib/speech.js";
 import { cueFor } from "@/lib/cues.js";
 
 // The animated orb (Rive, WebGL) loads after the page so the line itself appears at once.
@@ -180,6 +180,7 @@ export default function Line() {
 
   const start = useCallback(async () => {
     if (!flow || flow.isRunning()) return;
+    unlockAudio();
     setItems([]);
     setMicError("");
     setMode("flow");
@@ -201,6 +202,13 @@ export default function Line() {
       const t = text.trim();
       if (!t) return;
       setTyped("");
+      unlockAudio();
+      const answering = flow?.followUp(t);
+      if (answering) {
+        setRunning(true);
+        answering.then(() => setRunning(flow!.isRunning()));
+        return;
+      }
       // Text sent before the flow starts is kept and used as the first answer.
       if (!submitTyped(t) && !flow?.isRunning()) start();
     },
@@ -218,13 +226,13 @@ export default function Line() {
       {/* warm field glow behind everything */}
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(60%_60%_at_50%_0%,oklch(0.9_0.07_70/0.55),transparent)]" />
 
-      <header className="relative z-10 flex items-center justify-between gap-3 px-4 pt-4 pb-2 sm:px-6">
+      <header className="relative z-10 flex items-center justify-between gap-2 px-4 pt-4 pb-2 sm:px-6">
         <div className="flex items-center gap-2.5">
-          <span className="grid size-9 place-items-center rounded-xl bg-[oklch(0.255_0.03_135)] text-[oklch(0.97_0.012_85)] shadow-sm">
+          <span className="hidden size-9 shrink-0 place-items-center rounded-xl sm:grid bg-[oklch(0.255_0.03_135)] text-[oklch(0.97_0.012_85)] shadow-sm">
             <PhoneIcon className="size-4" />
           </span>
           <div className="leading-tight">
-            <h1 className="text-[15px] font-semibold tracking-tight">Farm Emergency Line</h1>
+            <h1 className="text-[13px] font-semibold tracking-tight whitespace-nowrap sm:text-[15px]">Farm Emergency Line</h1>
             <p className="text-xs text-muted-foreground">Maharashtra · 108</p>
           </div>
         </div>
@@ -247,7 +255,7 @@ export default function Line() {
               }}
               aria-pressed={l === lang}
               className={cn(
-                "min-h-9 rounded-full px-3.5 text-sm transition-all",
+                "min-h-9 rounded-full px-2 text-sm sm:px-3.5 transition-all",
                 l === lang ? "bg-[oklch(0.255_0.03_135)] font-semibold text-[oklch(0.97_0.012_85)] shadow" : "text-muted-foreground hover:text-foreground"
               )}
             >

@@ -6,7 +6,7 @@
 
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { prepareKeywords, matchEmergency, matchQuestion, matchReply } from "./web/src/lib/matcher.js";
+import { prepareKeywords, matchEmergency, matchQuestion, matchReply, isGoodbye } from "./web/src/lib/matcher.js";
 
 export function createVoice(DATA) {
   const read = (p) => JSON.parse(readFileSync(path.join(DATA, p), "utf8"));
@@ -18,6 +18,8 @@ export function createVoice(DATA) {
 
   const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   const twiml = (body) => `<?xml version="1.0" encoding="UTF-8"?><Response>${body}</Response>`;
+
+  const redirect = (url) => `<Redirect method="POST">${esc(url)}</Redirect>`;
 
   function base(req) {
     const proto = (req.headers["x-forwarded-proto"] || "http").toString().split(",")[0];
@@ -45,7 +47,7 @@ export function createVoice(DATA) {
   function start(req, q) {
     const lang = MENU[q.Digits] || "mr";
     const p = packs[lang];
-    return twiml(gatherSpeech(req, lang, `/voice/emergency?lang=${lang}&try=1`, say(req, lang, p.say.greet)) + `<Redirect method="POST">/voice/emergency?lang=${lang}&try=1</Redirect>`);
+    return twiml(gatherSpeech(req, lang, `/voice/emergency?lang=${lang}&try=1`, say(req, lang, p.say.greet)) + redirect(`/voice/emergency?lang=${lang}&try=1`));
   }
 
   function steps(req, lang, eid) {
@@ -53,7 +55,8 @@ export function createVoice(DATA) {
     return [...e.do_not, ...e.do_now].map((line) => say(req, lang, line)).join("");
   }
 
-  function emergency(req, q) {
+  // onCase(type, lang) is told which emergency was answered, for the district log.
+  function emergency(req, q, onCase) {
     const lang = packs[q.lang] ? q.lang : "mr";
     const p = packs[lang];
     const heard = (q.SpeechResult || "").trim();
@@ -62,12 +65,13 @@ export function createVoice(DATA) {
     if (!eid) {
       if (tries < 2) {
         const prompt = heard ? p.say.askWhich : p.say.notHeard;
-        return twiml(gatherSpeech(req, lang, `/voice/emergency?lang=${lang}&try=2`, say(req, lang, prompt)) + `<Redirect method="POST">/voice/emergency?lang=${lang}&try=2</Redirect>`);
+        return twiml(gatherSpeech(req, lang, `/voice/emergency?lang=${lang}&try=2`, say(req, lang, prompt)) + redirect(`/voice/emergency?lang=${lang}&try=2`));
       }
       // Something was said but no emergency matched: general triage. Silence twice: 108.
       if (!heard) return twiml(`<Play>${esc(`${base(req)}/data/audio/ivr/end108_${lang}.mp3`)}</Play><Hangup/>`);
       eid = "general";
     }
+    onCase?.(eid, lang);
     const body =
       steps(req, lang, eid) +
       `<Play>${esc(`${base(req)}/data/audio/ivr/end108_${lang}.mp3`)}</Play>` +
@@ -82,7 +86,7 @@ export function createVoice(DATA) {
     const eid = p.emergencies[q.e] ? q.e : "general";
     const heard = (q.SpeechResult || "").trim();
     const n = Number(q.n || 1);
-    if (!heard) return twiml(`<Hangup/>`);
+    if (!heard || isGoodbye(heard, kw)) return twiml(`<Hangup/>`);
     if (matchReply(heard, kw) === "repeat") {
       return twiml(steps(req, lang, eid) + gatherSpeech(req, lang, `/voice/question?lang=${lang}&e=${eid}&n=${n + 1}`, say(req, lang, p.say.anotherQuestion)) + `<Hangup/>`);
     }

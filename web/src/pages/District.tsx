@@ -88,8 +88,11 @@ export default function District() {
     layer.current.clearLayers();
     for (const r of stats?.recent ?? []) {
       if (typeof r.lat !== "number" || typeof r.lon !== "number") continue;
+      // A text node, not a string: Leaflet would render a string as HTML.
+      const label = document.createElement("span");
+      label.textContent = `${NAMES[r.type] ?? r.type} · ${r.district} · ${new Date(r.at).toLocaleDateString("en-IN")}`;
       L.circleMarker([r.lat, r.lon], { radius: 7, color: "#fff", weight: 1.5, fillColor: COLOR[r.type] ?? "#475569", fillOpacity: 0.85 })
-        .bindTooltip(`${NAMES[r.type] ?? r.type} · ${r.district} · ${new Date(r.at).toLocaleDateString("en-IN")}`)
+        .bindTooltip(label)
         .addTo(layer.current);
     }
   }, [stats]);

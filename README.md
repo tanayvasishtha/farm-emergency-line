@@ -78,7 +78,7 @@ Pages: `/` the line, `/district` the case log, `/eval` record real phrases and c
 ## Limits, said plainly
 
 - **Medical text is not yet reviewed by a doctor.** It follows NCDC and MoHFW guidance, but every pack shows a "not reviewed" note until a clinician signs it off. Kannada was written by us and needs a native reviewer.
-- **The hospital list is a seed.** 60 government hospitals across 29 of Maharashtra's 36 districts. 41 were matched to their OpenStreetMap record for location; the first 19 have approximate coordinates. Anti-venom and ICU flags are assumed from facility type and not yet checked, which is why every hospital says "call to confirm". Phone numbers are blank until verified.
+- **The hospital list is a seed.** 65 government hospitals: 60 across 29 of Maharashtra's 36 districts, and 5 around Bengaluru. 46 were matched to their OpenStreetMap record for location; the first 19 have approximate coordinates. Anti-venom and ICU flags are assumed from facility type and not yet checked, which is why every hospital says "call to confirm". Phone numbers are blank until verified.
 - **Voices.** Fixed advice plays from recorded clips. The few lines that change per call use the phone's installed voices: without a Marathi voice they are read by the Hindi voice, and without a Kannada voice they are shown as text only.
 - **Offline.** The app shell, packs and hospital list are cached, so the guidance works with no signal. Chrome's speech recognition itself needs a connection on most phones, so offline input falls back to typing.
 

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { PhoneIcon, PhoneOffIcon, MicIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Shell } from "./Shell";
-import { listen, submitTyped, stopListening } from "@/lib/speech.js";
+import { listen, submitTyped, stopListening, playClip, unlockAudio, hush } from "@/lib/speech.js";
 
 // Simulates a phone call to the feature-phone line. It runs the exact TwiML the
 // server returns to a real telephony provider: plays the same clips, takes key
@@ -20,7 +20,6 @@ export default function Phone() {
   const [typed, setTyped] = useState("");
   const clipText = useRef<Record<string, string>>({});
   const keyWaiter = useRef<((d: string | null) => void) | null>(null);
-  const audio = useRef<HTMLAudioElement | null>(null);
   const callId = useRef(0);
 
   useEffect(() => {
@@ -33,18 +32,13 @@ export default function Phone() {
 
   const add = (who: LogLine["who"], text: string) => setLog((l) => [...l, { who, text }]);
 
-  const play = (url: string) =>
-    new Promise<void>((resolve) => {
-      const path = new URL(url, window.location.href).pathname;
-      const known = clipText.current[path];
-      const menu = path.match(/ivr\/menu_(\w+)/);
-      add("line", known ?? (menu ? `Menu: press ${({ mr: "1 for Marathi", hi: "2 for Hindi", kn: "3 for Kannada" } as Record<string, string>)[menu[1]]}` : path.includes("end108") ? "Now call 108. Help will come faster." : "(audio)"));
-      const a = new Audio(path);
-      audio.current = a;
-      a.onended = () => resolve();
-      a.onerror = () => resolve();
-      a.play().catch(() => resolve());
-    });
+  const play = async (url: string) => {
+    const path = new URL(url, window.location.href).pathname;
+    const known = clipText.current[path];
+    const menu = path.match(/ivr\/menu_(\w+)/);
+    add("line", known ?? (menu ? `Menu: press ${({ mr: "1 for Marathi", hi: "2 for Hindi", kn: "3 for Kannada" } as Record<string, string>)[menu[1]]}` : path.includes("end108") ? "Now call 108. Help will come faster." : "(audio)"));
+    await playClip(path);
+  };
 
   const waitKey = (ms: number) =>
     new Promise<string | null>((resolve) => {
@@ -61,9 +55,19 @@ export default function Phone() {
 
   async function post(action: string, fields: Record<string, string>, id: number): Promise<void> {
     if (id !== callId.current) return;
-    const res = await fetch(action, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(fields) });
-    const doc = new DOMParser().parseFromString(await res.text(), "text/xml");
+    let xml = "";
+    try {
+      const res = await fetch(action, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(fields) });
+      if (!res.ok) throw new Error(`line answered ${res.status}`);
+      xml = await res.text();
+    } catch {
+      if (id === callId.current) end("The call dropped. Check the connection and call again.");
+      return;
+    }
+    const doc = new DOMParser().parseFromString(xml, "text/xml");
     await run(Array.from(doc.documentElement.children), id);
+    // A phone network hangs up when the instructions run out.
+    if (id === callId.current) end("Call ended by the line.");
   }
 
   async function run(verbs: Element[], id: number): Promise<void> {
@@ -101,6 +105,7 @@ export default function Phone() {
   }
 
   const call = async () => {
+    unlockAudio();
     const id = ++callId.current;
     setLog([{ who: "system", text: "Calling the Farm Emergency Line…" }]);
     setLive(true);
@@ -109,7 +114,7 @@ export default function Phone() {
 
   const end = (why = "You hung up.") => {
     callId.current++;
-    audio.current?.pause();
+    hush();
     stopListening();
     setKeypad(false);
     setListening(false);

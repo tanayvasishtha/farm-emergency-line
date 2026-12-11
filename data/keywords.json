@@ -504,7 +504,9 @@
         "choking",
         "breath",
         "breathing",
-        "ಉಸಿರ"
+        "ಉಸಿರ",
+        "ಉಸಿರಾಡುತ್ತಿಲ್ಲ",
+        "ಉಸಿರಾಡ್ತಿಲ್ಲ"
       ],
       "weak": [
         "घास अडकला",
@@ -689,7 +691,30 @@
     "vishwas",
     "विश्वास",
     "vishnu",
-    "विष्णू"
+    "विष्णू",
+    "भाऊला",
+    "भाऊ",
+    "भाऊने",
+    "bhaula",
+    "bhau",
+    "bhaune",
+    "सासूला",
+    "सासू",
+    "sasula",
+    "वाचवा",
+    "vachva",
+    "बाळाला",
+    "ನಾಗರಾಜ",
+    "ನಾಗರಾಜನ",
+    "ನಾಗರಾಜನು",
+    "ನಾಗರಾಜನಿಗೆ",
+    "ನಾಗರಾಜನನ್ನು",
+    "ವಿಷಯ",
+    "ವಿಷಯದ",
+    "ವಿಷಯದಲ್ಲಿ",
+    "ವಿಷಯವನ್ನು",
+    "ವಿಷಯಕ್ಕೆ",
+    "ವಿಷಯವಾಗಿ"
   ],
   "_note_ignore": "Words skipped before matching because a keyword is their prefix (davakhana = clinic, nagar = town, sapadla = found).",
   "_note_bite": "Bite words (chavla, kaata, dasla) are shared by snake and dog on purpose: a bite with no animal named is asked about, never guessed.",
@@ -841,5 +866,26 @@
       "उचलून",
       "walk"
     ]
-  }
+  },
+  "done": [
+    "बस",
+    "बास",
+    "धन्यवाद",
+    "शुक्रिया",
+    "काही नाही",
+    "कुछ नहीं",
+    "झालं",
+    "हो गया",
+    "bas",
+    "dhanyavad",
+    "dhanyawad",
+    "shukriya",
+    "thanks",
+    "thank you",
+    "ಸಾಕು",
+    "ಧನ್ಯವಾದ",
+    "ಧನ್ಯವಾದಗಳು",
+    "ಏನೂ ಇಲ್ಲ",
+    "saaku"
+  ]
 }

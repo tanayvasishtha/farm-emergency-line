@@ -11,8 +11,8 @@
 //   ui.micError(code)       -> the mic is blocked or unavailable
 //   ui.mode(name)           -> "questions" while follow-up questions are open, then "done"
 
-import { prepareKeywords, matchEmergency, matchReply, matchQuestion } from "./matcher.js";
-import { listen, speak, hush, stopListening, clearTyped } from "./speech.js";
+import { prepareKeywords, matchEmergency, matchReply, matchQuestion, isGoodbye } from "./matcher.js";
+import { canListen, listen, speak, hush, stopListening, clearTyped } from "./speech.js";
 import { loadProfile } from "./profile.js";
 import { parseCsv, nearestHospital, getPosition, placeName, townFromSpeech, formatCoords } from "./geo.js";
 
@@ -39,6 +39,22 @@ export async function loadData() {
 
 const fill = (tpl, vars) => tpl.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? "");
 const MAX_HOSPITAL_KM = 120;
+const QUESTION_TURNS = 4;
+
+// Opening WhatsApp or the dialer puts this page in the background. Wait for the
+// person to come back before opening the mic.
+const whenVisible = () =>
+  document.visibilityState === "visible"
+    ? Promise.resolve()
+    : new Promise((resolve) => {
+        const check = () => {
+          if (document.visibilityState !== "visible") return;
+          document.removeEventListener("visibilitychange", check);
+          resolve();
+        };
+        document.addEventListener("visibilitychange", check);
+      });
+
 const GENERAL = { primary: "general", secondary: null, ranked: ["general"], heard: [] };
 
 // ?at=17.45,73.40 sets a fixed location, for demos and judges outside Maharashtra.
@@ -54,6 +70,7 @@ export function createFlow(data, ui) {
   const pack = () => data.packs[lang];
 
   const cancelled = (id) => id !== runId;
+  let lastEid = null; // the emergency just handled, for questions typed after the flow ends
   let heardAt = null; // when the emergency was understood, for the answer-time badge
   const talk = (line) => speak(line, pack().voiceFallback, { clip: data.clips?.[lang]?.[line] });
 
@@ -67,13 +84,26 @@ export function createFlow(data, ui) {
 
   async function hear(id, opts) {
     if (cancelled(id)) throw new Error("cancelled");
-    ui.status("thinking");
-    const result = await listen(pack().speech, {
-      ...opts,
-      onInterim: ui.interim,
-      onMicError: ui.micError,
-      onReady: () => ui.status("listening"),
-    });
+    let result = null;
+    for (let interrupted = true; interrupted; ) {
+      await whenVisible();
+      if (cancelled(id)) throw new Error("cancelled");
+      ui.status("thinking");
+      let hidden = false;
+      const onHide = () => {
+        if (document.visibilityState !== "visible") hidden = true;
+      };
+      document.addEventListener("visibilitychange", onHide);
+      result = await listen(pack().speech, {
+        ...opts,
+        onInterim: ui.interim,
+        onMicError: ui.micError,
+        onReady: () => ui.status("listening"),
+      });
+      document.removeEventListener("visibilitychange", onHide);
+      // Nothing heard because the person was in another app: listen again.
+      interrupted = !result?.text && hidden && !cancelled(id);
+    }
     ui.interim("");
     ui.status("idle");
     if (cancelled(id)) throw new Error("cancelled");
@@ -115,21 +145,45 @@ export function createFlow(data, ui) {
     const p = pack();
     ui.mode("questions");
     await say(p.say.askQuestion, id);
-    for (let turn = 0; turn < 4; turn++) {
+    for (let turn = 1; turn <= QUESTION_TURNS; turn++) {
       const q = await hear(id, { maxMs: 9000, silenceMs: 1500 });
       if (!q?.text) break;
       const text = q.display || q.text;
-      if (matchReply(text, data.kw) === "repeat") {
-        await playEmergency(eid, id);
-      } else {
-        const topic = matchQuestion(q.text, data.kw);
-        const answer = topic ? p.faq[topic]?.[eid] || p.faq[topic]?.default : null;
-        if (answer) await answerLine(answer, id);
-        else await say(p.say.faqUnknown, id);
-      }
-      await say(p.say.anotherQuestion, id);
+      if (isGoodbye(text, data.kw)) break;
+      if (matchReply(text, data.kw) === "repeat") await playEmergency(eid, id);
+      else await answerQuestion(q.text, eid, id);
+      if (turn < QUESTION_TURNS) await say(p.say.anotherQuestion, id);
     }
     ui.mode("done");
+  }
+
+  async function answerQuestion(text, eid, id) {
+    const p = pack();
+    const topic = matchQuestion(text, data.kw);
+    const answer = topic ? p.faq[topic]?.[eid] || p.faq[topic]?.default : null;
+    if (answer) await answerLine(answer, id);
+    else await say(p.say.faqUnknown, id);
+  }
+
+  // Text typed after the flow has ended. A question about the same emergency is
+  // answered under the cards already on screen; returns null when the text is a
+  // new emergency, so the caller starts a fresh run.
+  function followUp(text) {
+    if (running || !lastEid) return null;
+    const named = matchEmergency(text, data.kw).primary;
+    if (named && (named !== lastEid || !matchQuestion(text, data.kw))) return null;
+    running = true;
+    const id = ++runId;
+    ui.add({ kind: "heard", lines: [text], meta: { via: "typed" } });
+    return answerQuestion(text, lastEid, id)
+      .catch((err) => {
+        if (err?.message !== "cancelled") console.error(err);
+      })
+      .finally(() => {
+        if (cancelled(id)) return;
+        running = false;
+        ui.status("idle");
+      });
   }
 
   async function answerLine(line, id) {
@@ -242,6 +296,7 @@ export function createFlow(data, ui) {
   async function run() {
     if (running) return;
     running = true;
+    lastEid = null;
     const id = ++runId;
     const p = pack();
     try {
@@ -250,7 +305,8 @@ export function createFlow(data, ui) {
       if (!match) return await giveUpTo108(id);
 
       await say(fill(p.say.confirm, { name: p.emergencies[match.primary].name }), id);
-      const reply = await hear(id, { maxMs: 3000, silenceMs: 900 });
+      // Without speech recognition listen() allows three times as long for typing.
+      const reply = await hear(id, { maxMs: canListen ? 3000 : 1000, silenceMs: 900 });
       if (reply && matchReply(reply.display || reply.text, data.kw) === "no") {
         await say(p.say.askWhich, id);
         const again = await hear(id, { maxMs: 6000 });
@@ -260,6 +316,7 @@ export function createFlow(data, ui) {
       }
 
       const eid = match.primary;
+      lastEid = eid;
       ui.add({ kind: "badge", lines: [p.emergencies[eid].name], meta: { emergency: eid } });
       await playEmergency(eid, id);
       const { here, label } = await locate(id);
@@ -287,6 +344,7 @@ export function createFlow(data, ui) {
   function reset() {
     runId++;
     running = false;
+    lastEid = null;
     hush();
     stopListening();
     clearTyped();
@@ -298,6 +356,7 @@ export function createFlow(data, ui) {
   return {
     run,
     reset,
+    followUp,
     isRunning: () => running,
     setLang(l) {
       lang = l;

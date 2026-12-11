@@ -9,6 +9,7 @@ export const canSpeak = "speechSynthesis" in window;
 let typedWaiter = null;
 let queuedText = null;
 let activeRecognition = null;
+let cancelActive = null; // ends the open mic session for good, so it cannot restart itself
 
 // Called by the UI when the user submits the text box. Text sent while the app
 // is still speaking is kept and used by the next listen().
@@ -16,7 +17,7 @@ export function submitTyped(text) {
   if (typedWaiter) {
     const resolve = typedWaiter;
     typedWaiter = null;
-    activeRecognition?.abort();
+    cancelActive?.();
     resolve({ text, confidence: 1, via: "typed" });
     return true;
   }
@@ -28,10 +29,18 @@ export function clearTyped() {
   queuedText = null;
 }
 
+// One slot per listen(). release() frees only its own slot, so an old listen
+// that times out late cannot close the text box of a newer one.
 function waitForTyped() {
-  return new Promise((resolve) => {
+  let mine;
+  const promise = new Promise((resolve) => {
+    mine = resolve;
     typedWaiter = resolve;
   });
+  const release = () => {
+    if (typedWaiter === mine) typedWaiter = null;
+  };
+  return { promise, release };
 }
 
 // Listen once. Resolves { text, confidence, via } or null on silence or error.
@@ -52,16 +61,17 @@ export function listen(lang, { maxMs = 8000, silenceMs = 1500, onInterim, onMicE
     return Promise.resolve({ text, confidence: 1, via: "typed" });
   }
   if (!canListen) onReady?.();
-  const typed = waitForTyped();
-  const started = Date.now();
+  const { promise: typed, release } = waitForTyped();
+  let started = Date.now();
   const typedUntil = (ms) =>
     Promise.race([typed, new Promise((r) => setTimeout(() => r(null), Math.max(0, ms)))]).then((res) => {
-      typedWaiter = null;
+      release();
       return res;
     });
   // No speech recognition at all: typing (or Wispr Flow dictation) is the input, so allow more time.
   if (!canListen) return typedUntil(maxMs * 3);
 
+  let cancelled = false;
   const spoken = new Promise((resolve) => {
     const rec = new Recognition();
     activeRecognition = rec;
@@ -83,14 +93,31 @@ export function listen(lang, { maxMs = 8000, silenceMs = 1500, onInterim, onMicE
       clearTimeout(silenceTimer);
       clearTimeout(maxTimer);
       try { rec.stop(); } catch { /* already stopped */ }
-      activeRecognition = null;
+      if (activeRecognition === rec) {
+        activeRecognition = null;
+        cancelActive = null;
+      }
       // Words still marked interim count too: they were heard, just not sealed.
       const text = (finalText + " " + interimText).trim();
       const display = (topText + " " + interimText).trim();
       resolve(text ? { text, display, confidence, via: "voice" } : null);
     };
 
-    const maxTimer = setTimeout(finish, maxMs);
+    // The person's time starts when the mic opens, which can take two seconds.
+    let opened = false;
+    let maxTimer = setTimeout(finish, maxMs + 2500);
+
+    cancelActive = () => {
+      if (done) return;
+      done = true;
+      cancelled = true;
+      clearTimeout(silenceTimer);
+      clearTimeout(maxTimer);
+      activeRecognition = null;
+      cancelActive = null;
+      try { rec.abort(); } catch { /* already stopped */ }
+      resolve(null);
+    };
 
     rec.onresult = (event) => {
       let interim = "";
@@ -113,7 +140,16 @@ export function listen(lang, { maxMs = 8000, silenceMs = 1500, onInterim, onMicE
     };
     let fatal = false;
     // The mic takes up to two seconds to open. Say "listening" only once it has.
-    rec.onaudiostart = () => onReady?.();
+    rec.onaudiostart = () => {
+      if (done) return;
+      if (!opened) {
+        opened = true;
+        started = Date.now();
+        clearTimeout(maxTimer);
+        maxTimer = setTimeout(finish, maxMs);
+      }
+      onReady?.();
+    };
     rec.onerror = (e) => {
       if (FATAL.has(e.error)) {
         fatal = true;
@@ -143,15 +179,15 @@ export function listen(lang, { maxMs = 8000, silenceMs = 1500, onInterim, onMicE
 
   // If the mic fails or hears nothing early (permission denied, no device),
   // keep the typed box open for the rest of the window.
-  const spokenOrWait = spoken.then((res) => res || typedUntil(maxMs - (Date.now() - started)));
+  const spokenOrWait = spoken.then((res) => res || (cancelled ? null : typedUntil(maxMs - (Date.now() - started))));
   return Promise.race([spokenOrWait, typed]).then((result) => {
-    typedWaiter = null;
+    release();
     return result;
   });
 }
 
 export function stopListening() {
-  activeRecognition?.abort();
+  cancelActive?.();
   // Release a pending typed-answer slot too, or the next typed text would go to a cancelled run.
   if (typedWaiter) {
     const resolve = typedWaiter;
@@ -185,20 +221,62 @@ export async function pickVoice(langs) {
   return null;
 }
 
-let currentClip = null;
+// One audio element for every clip. iPhones only let a page play sound from an
+// element that was first started inside a tap, so unlockAudio() runs on the tap
+// and the same element is reused afterwards.
+const SILENCE = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=";
+const isIOS = typeof navigator !== "undefined" && (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
+let player = null;
+let endClip = null;
+let unlocked = false;
 
-// Play a pre-recorded clip. Resolves true when it played to the end.
-function playClip(url) {
+export function unlockAudio() {
+  player ??= new Audio();
+  if (unlocked) return;
+  unlocked = true;
+  player.src = SILENCE;
+  player.play().catch(() => {});
+  if (isIOS && canSpeak) speechSynthesis.speak(new SpeechSynthesisUtterance(" "));
+}
+
+// Play a pre-recorded clip. Resolves true when it played to the end. If the
+// browser refuses the address, the clip is fetched whole and played from memory.
+export function playClip(url) {
+  player ??= new Audio();
+  endClip?.(true);
   return new Promise((resolve) => {
-    const audio = new Audio(url);
-    currentClip = audio;
+    let blobUrl = null;
+    let over = false;
     const done = (ok) => {
-      if (currentClip === audio) currentClip = null;
+      if (over) return;
+      over = true;
+      if (endClip === done) endClip = null;
+      player.onended = player.onerror = null;
+      if (blobUrl) URL.revokeObjectURL(blobUrl);
       resolve(ok);
     };
-    audio.onended = () => done(true);
-    audio.onerror = () => done(false);
-    audio.play().catch(() => done(false));
+    endClip = done;
+    const from = (src) => {
+      player.pause();
+      player.onended = () => done(true);
+      player.src = src;
+      return player.play();
+    };
+    from(url)
+      .catch(async () => {
+        if (over) return;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`clip ${res.status}`);
+        const blob = await res.blob();
+        if (over) return;
+        blobUrl = URL.createObjectURL(blob);
+        await from(blobUrl);
+      })
+      .then(() => {
+        // Playing now; a later decode error ends the clip instead of hanging the line.
+        if (!over) player.onerror = () => done(false);
+      })
+      .catch(() => done(false));
   });
 }
 
@@ -240,9 +318,7 @@ export async function speak(text, langs, { rate = 0.9, clip } = {}) {
 }
 
 export function hush() {
-  if (currentClip) {
-    currentClip.pause();
-    currentClip.onended?.(new Event("ended"));
-  }
+  player?.pause();
+  endClip?.(true);
   if (canSpeak) speechSynthesis.cancel();
 }
