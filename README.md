@@ -45,9 +45,9 @@ Failure paths: two empty listens go straight to the 108 card. Speech that names 
 
 | Set | Phrases | Correct |
 |---|---|---|
-| Seed set written by us (`eval/phrases.json`): all 15 emergencies and the general triage, three languages, mixed language, two emergencies in one sentence, 12 sentences that must not match (including Nagpur, Sapna, head/heat, daya/dawa, saanp/saans, which earlier versions got wrong) | 87 | 87 (100%) |
+| Seed set written by us (`eval/phrases.json`): all 15 emergencies and the general triage, three languages, mixed language, two emergencies in one sentence, accidents, swallowed kerosene, an unseen bite in the field, fainting, and sentences that must not match (including Nagpur, Sapna, head/heat, daya/dawa, saanp/saans, bhaula, which earlier versions got wrong) | 98 | 98 (100%) |
 | Follow-up questions (`eval/questions.json`): eight topics, three languages, romanised text, 2 that must not match | 26 | 26 (100%) |
-| **Spoken, end to end** (`eval/speech/`): 16 situations x Marathi, Hindi, Kannada x 2 neural voices x clean / moderate / loud farm noise, through Chrome's own speech recognition then the matcher. Details in [eval/speech/RESULTS.md](eval/speech/RESULTS.md) | 288 | First run 272 (94%); noise made no difference. After fixing 4 Kannada gaps the run exposed: 285 (99%) |
+| **Spoken, end to end** (`eval/speech/`): 16 situations x Marathi, Hindi, Kannada x 2 neural voices x clean / moderate / loud farm noise, through Chrome's own speech recognition then the matcher. Details in [eval/speech/RESULTS.md](eval/speech/RESULTS.md) | 288 clips (48 sentences) | First run 272 (94%); noise made no difference. After fixing 4 Kannada gaps the run exposed: 285 (99%) |
 | Real speakers (collected on `/test`) | _pending_ | _pending_ |
 
 The seed set is self-written, so 100% only shows the rules do what we meant. The real-speaker set is the number that counts, and it will replace this line.

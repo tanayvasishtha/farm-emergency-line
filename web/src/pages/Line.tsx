@@ -280,6 +280,9 @@ export default function Line() {
             <div className="text-center">
               <h2 className="text-3xl [@media(max-height:700px)]:text-2xl font-semibold tracking-tight text-balance sm:text-4xl">{ui.headline}</h2>
               <p className="mx-auto mt-2 max-w-sm text-base text-pretty text-muted-foreground">{ui.lead}</p>
+              <p className="mx-auto mt-1.5 max-w-sm text-xs text-pretty text-muted-foreground/80" lang="en">
+                Tap the mic and say what happened in Marathi, Hindi or Kannada, like "saap chavla" (snakebite), or tap a picture.
+              </p>
             </div>
           )}
 
@@ -545,7 +548,7 @@ function FeedItem({ item, highlight, ui, contacts = [] }: { item: Item; highligh
         <MessageContent className="rounded-2xl! bg-[oklch(0.255_0.03_135)]! text-base text-[oklch(0.97_0.012_85)]!">
           <span className="text-[11px] uppercase tracking-wider opacity-60">
             {ui?.heard}
-            {item.meta?.via === "typed" ? " · Wispr Flow / text" : item.meta?.engine ? ` · ${item.meta.engine}` : " · voice"}
+            {item.meta?.via === "typed" ? " · typed" : item.meta?.engine ? ` · ${item.meta.engine}` : " · voice"}
           </span>
           <span>“{item.lines[0]}”</span>
         </MessageContent>

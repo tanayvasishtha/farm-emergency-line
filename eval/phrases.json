@@ -1,5 +1,5 @@
 {
-  "_note": "Seed set written by the builder to exercise the matcher: Devanagari and Kannada script as Chrome returns it, romanised text as typed, mixed language, spelling slips, two emergencies in one sentence, and sentences that should NOT match. Replace or extend with transcripts from real speakers in eval/recorded.json (same format). The last 7 were added after a bug review: words that start with a keyword (Nagpur, Sapna) or sit one letter away (head/heat, daya/dawa) must not match.",
+  "_note": "Seed set written by the builder to exercise the matcher: Devanagari and Kannada script as Chrome returns it, romanised text as typed, mixed language, spelling slips, two emergencies in one sentence, and sentences that should NOT match. Replace or extend with transcripts from real speakers in eval/recorded.json (same format). The last 7 were added after a bug review: words that start with a keyword (Nagpur, Sapna) or sit one letter away (head/heat, daya/dawa) must not match. Added 12 Dec after a review: accidents, swallowed kerosene, an unseen bite in the field, fainting (general triage, not heat), and earlier false matches (bhaula, Nagaraja).",
   "phrases": [
     {
       "text": "साप चावला",
@@ -438,6 +438,61 @@
       "text": "delivery ka dard shuru",
       "lang": "hi",
       "expect": "labour"
+    },
+    {
+      "text": "उसका एक्सीडेंट हो गया",
+      "lang": "hi",
+      "expect": "fracture"
+    },
+    {
+      "text": "got hit by a tractor",
+      "lang": "en",
+      "expect": "fracture"
+    },
+    {
+      "text": "बच्चे ने मिट्टी का तेल पी लिया",
+      "lang": "hi",
+      "expect": "pesticide"
+    },
+    {
+      "text": "पोरानं रॉकेल प्यायलं",
+      "lang": "mr",
+      "expect": "pesticide"
+    },
+    {
+      "text": "रॉकेल ओतून पेटवलं, भाजला",
+      "lang": "mr",
+      "expect": "burn"
+    },
+    {
+      "text": "उसात काहीतरी चावलं",
+      "lang": "mr",
+      "expect": "snake"
+    },
+    {
+      "text": "ಹೊಲದಲ್ಲಿ ಏನೋ ಕಚ್ಚಿದೆ",
+      "lang": "kn",
+      "expect": "snake"
+    },
+    {
+      "text": "आई बेशुद्ध झाली",
+      "lang": "mr",
+      "expect": "general"
+    },
+    {
+      "text": "भाऊला कुत्रा चावला",
+      "lang": "mr",
+      "expect": "dog"
+    },
+    {
+      "text": "ನಾಗರಾಜನಿಗೆ ಜ್ವರ ಬಂದಿದೆ",
+      "lang": "kn",
+      "expect": "general"
+    },
+    {
+      "text": "ಅವನು ಉಸಿರಾಡುತ್ತಿಲ್ಲ",
+      "lang": "kn",
+      "expect": "breathing"
     }
   ]
 }

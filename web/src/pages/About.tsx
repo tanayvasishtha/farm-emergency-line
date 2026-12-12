@@ -5,7 +5,7 @@ const STEPS = [
   { icon: MicIcon, title: "Say what happened", text: "One sentence in Marathi, Hindi or Kannada. \"माझ्या वडिलांना साप चावला.\"" },
   { icon: OctagonXIcon, title: "Hear what not to do", text: "No cutting, no tight cloth, no healer. The harmful steps come first." },
   { icon: CircleCheckBigIcon, title: "Hear what to do now", text: "Short spoken steps with a picture on each, for people who can't read." },
-  { icon: HospitalIcon, title: "Go to the right hospital", text: "The nearest government hospital that can treat it, plus a ready line for 108 and one tap to family." },
+  { icon: HospitalIcon, title: "Go to the right hospital", text: "The nearest government hospital of the right kind, with a reminder to call first, plus a ready line for 108 and one tap to family." },
 ];
 
 const EMERGENCIES = ["🐍 Snakebite", "🦂 Scorpion", "🧪 Pesticide", "🐕 Dog bite", "☀️ Heat stroke", "❤️ Chest pain", "🧠 Stroke", "🩸 Bleeding", "🔥 Burns", "🦴 Fractures", "🌊 Drowning", "⚡ Electric shock", "🌀 Fits", "💨 Breathing", "🤰 Labour", "🤒 Fever, pain"];
