@@ -124,7 +124,7 @@ export function createFlow(data, ui) {
     if (cancelled(id)) throw new Error("cancelled");
     if (result?.text) {
       const shown = result.display || result.text;
-      ui.add({ kind: "heard", lines: [shown], meta: { via: result.via } });
+      ui.add({ kind: "heard", lines: [shown], meta: { via: result.via, engine: result.engine } });
     }
     return result;
   }

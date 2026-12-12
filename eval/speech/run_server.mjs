@@ -1,7 +1,7 @@
-// The same 288 clips as run_chrome.mjs, through the optional second engine
-// (Sarvam Saaras v4 via the app's own /api/listen), so the two can be compared.
-// Start the server with a key first:
-//   SARVAM_API_KEY=... node server.js
+// The same 288 clips as run_chrome.mjs, through the server speech engine
+// (Wispr Flow or Sarvam via the app's own /api/listen), so they can be compared
+// with Chrome. Start the server with one key only, to measure that engine:
+//   WISPR_API_KEY=... node server.js     (or SARVAM_API_KEY=...)
 //   node eval/speech/run_sarvam.mjs [baseUrl]
 //   node eval/speech/score.mjs eval/speech/raw-sarvam-<date>.json
 import { readFileSync, writeFileSync } from "node:fs";
@@ -14,7 +14,8 @@ const clipsDir = path.join(here, "clips");
 const manifest = JSON.parse(readFileSync(path.join(clipsDir, "manifest.json"), "utf8"));
 
 const health = await (await fetch(BASE + "/api/health")).json();
-if (!health.serverSpeech) throw new Error("The server has no SARVAM_API_KEY, so /api/listen is off.");
+if (!health.serverSpeech) throw new Error("The server has no speech key, so /api/listen is off.");
+const tag = health.speechEngines[0].toLowerCase().replace(/\W+/g, "");
 
 const results = [];
 for (const [i, c] of manifest.entries()) {
@@ -31,10 +32,10 @@ for (const [i, c] of manifest.entries()) {
     why = `http ${res.status}`;
     await new Promise((r) => setTimeout(r, 3000 * (attempt + 1)));
   }
-  results.push({ ...c, top: text, all: text, latencyMs: Math.round(performance.now() - started), why });
+  results.push({ ...c, engine: health.speechEngines[0], top: text, all: text, latencyMs: Math.round(performance.now() - started), why });
   if (i % 24 === 0) console.log(i, "/", manifest.length, c.lang, c.condition, "->", text, why);
   await new Promise((r) => setTimeout(r, 1100)); // the server allows 60 a minute per address
 }
-const out = path.join(here, `raw-sarvam-${new Date().toISOString().slice(0, 10)}.json`);
+const out = path.join(here, `raw-${tag}-${new Date().toISOString().slice(0, 10)}.json`);
 writeFileSync(out, JSON.stringify(results, null, 1));
 console.log("saved", out);

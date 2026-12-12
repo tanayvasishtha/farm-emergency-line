@@ -6,8 +6,8 @@ const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 export const canListen = Boolean(Recognition);
 export const canSpeak = "speechSynthesis" in window;
 
-// Second engine on our own server (see listen.js). Off unless the server has a
-// key. Used when the browser has no recognition, when its recognition fails, or
+// Server speech engines (see listen.js: Wispr Flow, then Sarvam). Off unless
+// the server has a key. Used when the browser has no recognition, when its recognition fails, or
 // when the caller asks for it after a first try that was not understood.
 const canRecord = typeof MediaRecorder !== "undefined" && Boolean(navigator.mediaDevices?.getUserMedia);
 let serverSpeech = false;
@@ -209,6 +209,40 @@ const RECORD_TYPES = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audi
 const SPEECH_OVER_NOISE = 2.2; // louder than the room by this factor counts as speech
 const MIN_LEVEL = 0.012;
 
+// Both server engines take 16 kHz mono WAV, which every browser can produce.
+async function toWav16k(blob) {
+  const decoder = new AudioContext();
+  let audio;
+  try {
+    audio = await decoder.decodeAudioData(await blob.arrayBuffer());
+  } finally {
+    decoder.close().catch(() => {});
+  }
+  const rate = 16000;
+  const offline = new OfflineAudioContext(1, Math.max(1, Math.ceil(audio.duration * rate)), rate);
+  const src = offline.createBufferSource();
+  src.buffer = audio;
+  src.connect(offline.destination);
+  src.start();
+  const pcm = (await offline.startRendering()).getChannelData(0);
+  const out = new DataView(new ArrayBuffer(44 + pcm.length * 2));
+  const text = (at, s) => [...s].forEach((c, i) => out.setUint8(at + i, c.charCodeAt(0)));
+  text(0, "RIFF");
+  out.setUint32(4, 36 + pcm.length * 2, true);
+  text(8, "WAVEfmt ");
+  out.setUint32(16, 16, true);
+  out.setUint16(20, 1, true); // PCM
+  out.setUint16(22, 1, true); // mono
+  out.setUint32(24, rate, true);
+  out.setUint32(28, rate * 2, true);
+  out.setUint16(32, 2, true);
+  out.setUint16(34, 16, true);
+  text(36, "data");
+  out.setUint32(40, pcm.length * 2, true);
+  pcm.forEach((v, i) => out.setInt16(44 + i * 2, Math.max(-1, Math.min(1, v)) * 0x7fff, true));
+  return new Blob([out], { type: "audio/wav" });
+}
+
 async function recordAndSend(lang, { maxMs, silenceMs, onMicError, onReady }, onCancel) {
   let stop = () => {};
   let dropped = false;
@@ -260,15 +294,16 @@ async function recordAndSend(lang, { maxMs, silenceMs, onMicError, onReady }, on
     await stopped;
     if (dropped || !parts.length) return null;
 
-    const type = (rec.mimeType || mimeType || "audio/webm").split(";")[0];
-    const res = await fetch(`/api/listen?lang=${lang.slice(0, 2)}`, { method: "POST", headers: { "Content-Type": type }, body: new Blob(parts, { type }), signal: AbortSignal.timeout(10000) });
+    const wav = await toWav16k(new Blob(parts, { type: rec.mimeType || mimeType || "audio/webm" }));
+    if (dropped) return null;
+    const res = await fetch(`/api/listen?lang=${lang.slice(0, 2)}`, { method: "POST", headers: { "Content-Type": "audio/wav" }, body: wav, signal: AbortSignal.timeout(10000) });
     if (!res.ok) {
       // Down or out of quota: go back to what the browser offers.
       if (res.status !== 400) serverSpeech = false;
       return null;
     }
-    const { text } = await res.json();
-    return text && !dropped ? { text, display: text, confidence: 1, via: "voice" } : null;
+    const { text, engine } = await res.json();
+    return text && !dropped ? { text, display: text, confidence: 1, via: "voice", engine } : null;
   } catch {
     return null;
   } finally {

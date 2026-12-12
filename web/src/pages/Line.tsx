@@ -545,7 +545,7 @@ function FeedItem({ item, highlight, ui, contacts = [] }: { item: Item; highligh
         <MessageContent className="rounded-2xl! bg-[oklch(0.255_0.03_135)]! text-base text-[oklch(0.97_0.012_85)]!">
           <span className="text-[11px] uppercase tracking-wider opacity-60">
             {ui?.heard}
-            {item.meta?.via === "typed" ? " · Wispr Flow / text" : " · voice"}
+            {item.meta?.via === "typed" ? " · Wispr Flow / text" : item.meta?.engine ? ` · ${item.meta.engine}` : " · voice"}
           </span>
           <span>“{item.lines[0]}”</span>
         </MessageContent>

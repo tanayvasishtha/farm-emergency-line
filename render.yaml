@@ -9,6 +9,8 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22"
-      # Optional second speech engine; leave empty to run without keys.
+      # Optional server speech engines (Wispr Flow first, then Sarvam); leave empty to run without keys.
+      - key: WISPR_API_KEY
+        sync: false
       - key: SARVAM_API_KEY
         sync: false

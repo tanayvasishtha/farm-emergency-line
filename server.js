@@ -186,7 +186,7 @@ const server = http.createServer(async (req, res) => {
       const form = await readForm(req, url);
       return send(res, 200, voice[step](req, form, logPhoneCase(req)), "text/xml; charset=utf-8");
     }
-    if (p === "/api/health") return send(res, 200, { ok: true, keysNeeded: false, serverSpeech: listener.enabled });
+    if (p === "/api/health") return send(res, 200, { ok: true, keysNeeded: false, serverSpeech: listener.enabled, speechEngines: listener.engines });
     if (p === "/api/log" && req.method === "POST") return await logCase(req, res);
     if (p === "/api/listen" && req.method === "POST") {
       if (tooMany(req, "listen", 60)) return send(res, 429, { error: "too many requests" });

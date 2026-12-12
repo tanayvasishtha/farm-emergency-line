@@ -18,7 +18,7 @@ Maharashtra recorded 38,491 snakebite cases and 282 deaths in 2024-25, and made 
 
 ## How it works
 
-1. **Listen.** Browser speech recognition (`mr-IN`, `hi-IN`, `kn-IN`) with up to 3 alternatives per phrase. A text box accepts typed text or Wispr Flow dictation as the same input. Optional second engine: set `SARVAM_API_KEY` and the server forwards a short clip to Sarvam's Saaras v4 (`listen.js`), with the emergency words as key terms. The app uses it when the browser has no recognition (Firefox, some iPhones), when Chrome's engine is unreachable, and for the second try after a first try that was not understood. Without the key nothing changes. Audio is never stored; with the key set it goes to Sarvam for transcription, as Chrome's own recognition goes to Google.
+1. **Listen.** Browser speech recognition (`mr-IN`, `hi-IN`, `kn-IN`) with up to 3 alternatives per phrase. A text box accepts typed text or Wispr Flow dictation as the same input. Optional server engines: set `WISPR_API_KEY` (Wispr Flow's Voice Interface API) and/or `SARVAM_API_KEY` (Sarvam Saaras v4, fallback), and the server forwards a short 16 kHz clip with the emergency words as context (`listen.js`). The app uses them when the browser has no recognition (Firefox, some iPhones), when Chrome's engine is unreachable, and for the second try after a first try that was not understood. Without a key nothing changes. Audio is never stored; with a key set it goes to that provider for transcription, as Chrome's own recognition goes to Google.
 2. **Match** (`web/src/lib/matcher.js`). Normalises script and spelling (nukta, anusvara, punctuation), then looks for words that name an emergency (saap, vinchu, aushadh, kutra, oon) across all language packs at once, so mixed Marathi-Hindi-English works. Words that only describe ("chavla", "padla") count only when they point to one emergency. Small spelling slips are tolerated. Two emergencies in one sentence are ordered by danger (pesticide, snake, heat, scorpion, dog).
 3. **Confirm.** One short question ("साप चावला, बरोबर?"). Silence counts as yes, because speed matters more.
 4. **Speak fixed guidance.** Every fixed line is pre-recorded with neural Marathi, Hindi and Kannada voices (`scripts/make_audio.py`, 450 clips in `data/audio`), so every phone hears the same clear voice, offline. The hospital and 108 lines are recorded in parts too (each hospital, each distance, each emergency: 840 clips in all), so only the place name falls back to the phone's own voice. "Do not" first, then "do now", from `data/packs/<lang>.json`. The text is fixed and taken from national guidelines (sources in `data/emergencies.json`). No AI writes medical advice.
@@ -58,7 +58,7 @@ The seed set is self-written, so 100% only shows the rules do what we meant. The
 docker compose up --build
 ```
 
-Open http://localhost:3000 in Chrome (speech recognition needs Chrome or Edge, or the optional `SARVAM_API_KEY` for other browsers). No keys, no `.env` needed.
+Open http://localhost:3000 in Chrome (speech recognition needs Chrome or Edge, or an optional `WISPR_API_KEY` / `SARVAM_API_KEY` for other browsers). No keys, no `.env` needed.
 
 Without Docker (Node 20+):
 
