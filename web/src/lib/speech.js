@@ -70,7 +70,11 @@ const isAndroid = typeof navigator !== "undefined" && /Android/i.test(navigator.
 // Marathi words, so when Marathi is refused we listen with the Hindi engine.
 // Everything the line says and shows stays in Marathi.
 const FALLBACK_LANG = { "mr-IN": "hi-IN" };
-const REFUSED = new Set(["language-not-supported", "service-not-allowed"]);
+// Phones refuse in different ways: an error ("language-not-supported", "network",
+// "no-speech", "service-not-allowed") or a session that closes without hearing
+// anything. Any of these in Marathi switches to the Hindi engine. Only a mic
+// problem does not, since another engine cannot fix that.
+const MIC_PROBLEM = new Set(["not-allowed", "audio-capture", "aborted"]);
 const refusedLangs = new Set();
 
 export function listen(lang, { maxMs = 8000, silenceMs = 1500, onInterim, onMicError, onReady, second = false } = {}) {
@@ -174,7 +178,7 @@ export function listen(lang, { maxMs = 8000, silenceMs = 1500, onInterim, onMicE
     };
     rec.onerror = (e) => {
       // This phone refuses the language: try again at once with the fallback engine.
-      if (REFUSED.has(e.error) && FALLBACK_LANG[recLang]) {
+      if (!MIC_PROBLEM.has(e.error) && FALLBACK_LANG[recLang] && !finalText.trim()) {
         refusedLangs.add(recLang);
         switchTo = FALLBACK_LANG[recLang];
         return;
@@ -193,6 +197,11 @@ export function listen(lang, { maxMs = 8000, silenceMs = 1500, onInterim, onMicE
     // mic is fine, start it again so the person can still speak.
     rec.onend = () => {
       if (done) return;
+      // Closed in Marathi without hearing a word: try the fallback engine once.
+      if (!switchTo && FALLBACK_LANG[recLang] && !finalText.trim() && !interimText && !fatal) {
+        refusedLangs.add(recLang);
+        switchTo = FALLBACK_LANG[recLang];
+      }
       if (switchTo) {
         recLang = switchTo;
         switchTo = null;
