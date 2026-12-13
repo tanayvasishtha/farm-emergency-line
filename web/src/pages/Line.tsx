@@ -693,7 +693,8 @@ function FeedItem({ item, highlight, ui, contacts = [] }: { item: Item; highligh
     );
   }
   if (item.kind === "hospital") {
-    const h = item.meta?.hospital as { name: string; district: string; phone?: string } | undefined;
+    const h = item.meta?.hospital as { name: string; district: string; town?: string; phone?: string; lat: number; lon: number } | undefined;
+    const links = item.meta?.links as { maps: string; find: string } | undefined;
     return (
       <div className="rounded-3xl border bg-card p-5 shadow-sm">
         <div className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
@@ -707,14 +708,34 @@ function FeedItem({ item, highlight, ui, contacts = [] }: { item: Item; highligh
           <Badge variant="outline">{ui?.callConfirm}</Badge>
         </div>
         <p className="mt-2 text-xs text-muted-foreground">{h?.name}</p>
-        {h?.phone && (
-          <Button asChild variant="outline" className="mt-3 h-11 w-full rounded-2xl">
-            <a href={`tel:${h.phone}`}>
-              <PhoneIcon />
-              {ui?.callHospital}
-            </a>
-          </Button>
-        )}
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          {h && links && (
+            <Button asChild variant="outline" className="h-11 rounded-2xl">
+              <a href={`https://www.google.com/maps/dir/?api=1&destination=${h.lat},${h.lon}`} target="_blank" rel="noreferrer">
+                <MapPinIcon />
+                {links.maps}
+              </a>
+            </Button>
+          )}
+          {h?.phone ? (
+            <Button asChild variant="outline" className="h-11 rounded-2xl">
+              <a href={`tel:${h.phone}`}>
+                <PhoneIcon />
+                {ui?.callHospital}
+              </a>
+            </Button>
+          ) : (
+            h &&
+            links && (
+              <Button asChild variant="outline" className="h-11 rounded-2xl">
+                <a href={`https://www.google.com/search?q=${encodeURIComponent(`${h.name} ${h.district} phone number`)}`} target="_blank" rel="noreferrer">
+                  <PhoneIcon />
+                  {links.find}
+                </a>
+              </Button>
+            )
+          )}
+        </div>
       </div>
     );
   }

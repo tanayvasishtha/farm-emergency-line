@@ -62,6 +62,12 @@ async function roadMinutes(from, to) {
     return null;
   }
 }
+const HOSPITAL_LINKS = {
+  mr: { maps: "रस्ता दाखवा (Maps)", find: "फोन नंबर शोधा" },
+  hi: { maps: "रास्ता देखें (Maps)", find: "फ़ोन नंबर खोजें" },
+  kn: { maps: "ದಾರಿ ತೋರಿಸಿ (Maps)", find: "ಫೋನ್ ಸಂಖ್ಯೆ ಹುಡುಕಿ" },
+  en: { maps: "Directions (Maps)", find: "Find phone number" },
+};
 const DRIVE = {
   mr: "रस्त्याने सुमारे {n} मिनिटे",
   hi: "सड़क से लगभग {n} मिनट",
@@ -364,7 +370,7 @@ export function createFlow(data, ui) {
     const localName = hospital[`name_${lang}`] || hospital.name;
     const line = fill(p.say.hospitalLine, { hospital: localName, km });
     const driveText = (n) => fill(DRIVE[lang] || DRIVE.en, { n });
-    const card = ui.add({ kind: "hospital", title: p.ui.hospital, lines: [line], meta: { hospital, km, drive: driveText(driveMinutes(hospital.km)) } });
+    const card = ui.add({ kind: "hospital", title: p.ui.hospital, lines: [line], meta: { hospital, km, drive: driveText(driveMinutes(hospital.km)), links: HOSPITAL_LINKS[lang] || HOSPITAL_LINKS.en } });
     roadMinutes(here, hospital).then((n) => n && ui.update?.(card, { drive: driveText(n) }));
     ui.status("speaking");
     await talkParts(splitAt(p.say.hospitalLine, ", ").map((t) => fill(t, { hospital: localName, km })), id);
