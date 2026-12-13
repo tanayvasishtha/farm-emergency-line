@@ -289,7 +289,7 @@ export function createFlow(data, ui) {
     return (async () => {
       try {
         ui.mode("questions");
-        const q = await hear(id, { maxMs: 9000, silenceMs: 1500 });
+        const q = await hear(id, { maxMs: 9000, silenceMs: 1500, immediate: isIPhone() });
         if (!q?.text) return null;
         const text = q.display || q.text;
         const named = matchEmergency(q.text, data.kw).primary;

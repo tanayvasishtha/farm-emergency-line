@@ -212,7 +212,8 @@ export function listen(lang, { maxMs = 8000, silenceMs = 1500, onInterim, onMicE
       // Words still marked interim count too: they were heard, just not sealed.
       const text = (finalText + " " + interimText).trim();
       const display = (topText + " " + interimText).trim();
-      if (onIPhone && !cancelled) iphoneMissed = !text;
+      // A session cut short because the person left the app is not a miss.
+      if (onIPhone && !cancelled && document.visibilityState === "visible") iphoneMissed = !text;
       resolve(text ? { text, display, confidence, via: "voice" } : null);
     };
 
