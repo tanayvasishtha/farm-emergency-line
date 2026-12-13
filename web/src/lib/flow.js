@@ -230,8 +230,10 @@ export function createFlow(data, ui) {
   // new emergency, so the caller starts a fresh run.
   function followUp(text) {
     if (running || !lastEid) return null;
+    // A question ("can I give water?") stays a question even if it holds an
+    // emergency word ("water"); only a new emergency with no question starts over.
     const named = matchEmergency(text, data.kw).primary;
-    if (named && (named !== lastEid || !matchQuestion(text, data.kw))) return null;
+    if (named && !matchQuestion(text, data.kw)) return null;
     running = true;
     const id = ++runId;
     ui.add({ kind: "heard", lines: [text], meta: { via: "typed" } });
@@ -244,6 +246,38 @@ export function createFlow(data, ui) {
         running = false;
         ui.status("idle");
       });
+  }
+
+  // Mic tapped after the flow has ended: listen once more. A question about the
+  // same emergency is answered under the cards on screen. A different emergency
+  // resolves to { fresh: text }, so the caller starts a new run with it.
+  function listenAgain() {
+    if (running || !lastEid) return null;
+    running = true;
+    const id = ++runId;
+    return (async () => {
+      try {
+        ui.mode("questions");
+        const q = await hear(id, { maxMs: 9000, silenceMs: 1500 });
+        if (!q?.text) return null;
+        const text = q.display || q.text;
+        const named = matchEmergency(q.text, data.kw).primary;
+        if (named && !matchQuestion(q.text, data.kw)) return { fresh: text };
+        if (isGoodbye(text, data.kw)) return null;
+        if (matchReply(text, data.kw) === "repeat") await playEmergency(lastEid, id);
+        else await answerQuestion(q.text, lastEid, id);
+        return null;
+      } catch (err) {
+        if (err?.message !== "cancelled") console.error(err);
+        return null;
+      } finally {
+        if (!cancelled(id)) {
+          running = false;
+          ui.mode("done");
+          ui.status("idle");
+        }
+      }
+    })();
   }
 
   async function answerLine(line, id) {
@@ -430,6 +464,8 @@ export function createFlow(data, ui) {
     run,
     reset,
     followUp,
+    listenAgain,
+    hasEmergency: () => !!lastEid,
     // Stop reading the current card and move on. The card stays on screen.
     next() {
       skipBlock = true;

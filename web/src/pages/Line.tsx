@@ -212,6 +212,15 @@ export default function Line() {
   const start = useCallback(async () => {
     if (!flow || flow.isRunning()) return;
     unlockAudio();
+    // After an emergency, the mic asks a follow-up first instead of wiping the screen.
+    if (flow.hasEmergency()) {
+      setMicError("");
+      setRunning(true);
+      const res = await flow.listenAgain();
+      setRunning(flow.isRunning());
+      if (!res?.fresh) return;
+      submitTyped(res.fresh);
+    }
     setItems([]);
     setMicError("");
     setMode("flow");
