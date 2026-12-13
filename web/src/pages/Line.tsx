@@ -341,11 +341,11 @@ export default function Line() {
       <main
         className={cn(
           "relative z-10 mx-auto flex min-h-0 w-full flex-1 flex-col px-4 sm:px-6",
-          started ? "max-w-5xl lg:grid lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-8" : "max-w-xl overflow-y-auto"
+          started ? "max-w-5xl lg:grid lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-8" : "max-w-xl overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         )}
       >
         {/* ---- left: orb, status, tiles ---- */}
-        <section className={cn("flex flex-col items-center", started ? "gap-3 py-3 lg:sticky lg:top-0 lg:justify-center lg:py-8" : "gap-5 pt-6 pb-4 sm:pt-10")}>
+        <section className={cn("flex flex-col items-center", started ? "gap-3 py-3 lg:sticky lg:top-0 lg:justify-center lg:py-8" : "gap-5 pt-6 pb-4 sm:pt-10 [@media(min-width:640px)_and_(max-height:1000px)]:gap-3 [@media(min-width:640px)_and_(max-height:1000px)]:pt-4")}>
           {!started && ui && (
             <div className="text-center">
               <h2 className="text-3xl [@media(max-height:700px)]:text-2xl font-semibold tracking-tight text-balance sm:text-4xl">{ui.headline}</h2>
@@ -362,10 +362,10 @@ export default function Line() {
             aria-label={micLabel}
             className={cn(
               "group relative grid shrink-0 place-items-center rounded-full outline-none transition-all duration-500 focus-visible:ring-4 focus-visible:ring-ring/40 disabled:cursor-default",
-              started ? "size-28 lg:size-52 [@media(max-height:700px)]:size-20" : "size-52 sm:size-60 [@media(max-height:760px)]:size-40"
+              started ? "size-28 lg:size-52 [@media(max-height:700px)]:size-20" : "size-52 sm:size-60 [@media(min-width:640px)_and_(max-height:1000px)]:size-44 [@media(max-height:760px)]:size-40"
             )}
           >
-            {!running && <span aria-hidden className="absolute inset-[-10px] rounded-full border-2 border-primary/25 motion-safe:animate-[ping_2.4s_ease-out_infinite]" />}
+            {!running && <span aria-hidden className="absolute inset-[-10px] rounded-full border-2 border-primary/25 motion-safe:animate-[halo_2.4s_ease-out_infinite]" />}
             <div className={cn("absolute inset-0 transition-opacity duration-500", orbLoaded && !orbFailed ? "opacity-0" : "opacity-100")}>
               <OrbFallback state={status} />
             </div>
@@ -402,7 +402,7 @@ export default function Line() {
                   <button
                     key={e}
                     onClick={() => send(PHRASE[lang][e])}
-                    className="flex min-h-[84px] flex-col items-center justify-center gap-1.5 rounded-2xl border bg-card/90 px-1 py-2.5 shadow-[0_1px_0_oklch(0_0_0/0.04)] transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md active:translate-y-0 active:scale-[0.98]"
+                    className="flex min-h-[84px] [@media(min-width:640px)_and_(max-height:1000px)]:min-h-[72px] flex-col items-center justify-center gap-1.5 rounded-2xl border bg-card/90 px-1 py-2.5 shadow-[0_1px_0_oklch(0_0_0/0.04)] transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md active:translate-y-0 active:scale-[0.98]"
                   >
                     <span className="text-[28px] leading-none" aria-hidden>
                       {ICON[e]}
