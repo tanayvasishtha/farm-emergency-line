@@ -53,7 +53,7 @@ export function tapToListen() {
   const waiter = typedWaiter;
   handOverActive?.();
   const rec = new Recognition();
-  rec.lang = onIPhone && FALLBACK_LANG[currentRecLang] ? FALLBACK_LANG[currentRecLang] : currentRecLang;
+  rec.lang = currentRecLang;
   rec.interimResults = false;
   rec.maxAlternatives = 3;
   rec.continuous = false;
@@ -142,11 +142,9 @@ const isAndroid = typeof navigator !== "undefined" && (/Android/i.test(navigator
 // Marathi words, so when Marathi is refused we listen with the Hindi engine.
 // Everything the line says and shows stays in Marathi.
 const FALLBACK_LANG = { "mr-IN": "hi-IN" };
-// Phones refuse in different ways: an error ("language-not-supported", "network",
-// "no-speech", "service-not-allowed") or a session that closes without hearing
-// anything. Any of these in Marathi switches to the Hindi engine. Only a mic
-// problem does not, since another engine cannot fix that.
-const MIC_PROBLEM = new Set(["not-allowed", "audio-capture", "aborted"]);
+// Marathi is always tried first. Only a real refusal of the language switches to
+// the Hindi engine; silence ("no-speech", a session that ends quietly) never does.
+const LANG_REFUSED = new Set(["language-not-supported", "service-not-allowed"]);
 const refusedLangs = new Set();
 
 // iPhone opens the mic only for a session started inside a tap (see tapToListen).
@@ -185,8 +183,8 @@ export function listen(lang, { maxMs = 8000, silenceMs = 1500, onInterim, onMicE
     const ended = new Promise((r) => { markEnded = r; });
     const prevEnded = lastEnded;
     lastEnded = ended;
-    // Apple's speech engine has no Marathi, so iPhones go straight to the fallback.
-    let recLang = (onIPhone || refusedLangs.has(lang)) && FALLBACK_LANG[lang] ? FALLBACK_LANG[lang] : lang;
+    // Marathi first everywhere; the Hindi engine only after Marathi was refused.
+    let recLang = refusedLangs.has(lang) && FALLBACK_LANG[lang] ? FALLBACK_LANG[lang] : lang;
     let switchTo = null;
     rec.lang = recLang;
     currentRecLang = recLang;
@@ -216,7 +214,12 @@ export function listen(lang, { maxMs = 8000, silenceMs = 1500, onInterim, onMicE
       const text = (finalText + " " + interimText).trim();
       const display = (topText + " " + interimText).trim();
       // A session cut short because the person left the app is not a miss.
-      if (onIPhone && !cancelled && document.visibilityState === "visible") iphoneMissed = !text;
+      if (onIPhone && !cancelled && document.visibilityState === "visible") {
+        iphoneMissed = !text;
+        // Apple can refuse Marathi without an error: after a Marathi try that heard
+        // nothing, the next try uses the Hindi engine.
+        if (!text && FALLBACK_LANG[recLang]) refusedLangs.add(recLang);
+      }
       resolve(text ? { text, display, confidence, via: "voice" } : null);
     };
 
@@ -281,7 +284,7 @@ export function listen(lang, { maxMs = 8000, silenceMs = 1500, onInterim, onMicE
     };
     rec.onerror = (e) => {
       // This phone refuses the language: try again at once with the fallback engine.
-      if (!MIC_PROBLEM.has(e.error) && FALLBACK_LANG[recLang] && !finalText.trim()) {
+      if (LANG_REFUSED.has(e.error) && FALLBACK_LANG[recLang] && !finalText.trim()) {
         refusedLangs.add(recLang);
         switchTo = FALLBACK_LANG[recLang];
         return;
@@ -313,11 +316,6 @@ export function listen(lang, { maxMs = 8000, silenceMs = 1500, onInterim, onMicE
       if (done) {
         markEnded();
         return;
-      }
-      // Closed in Marathi without hearing a word: try the fallback engine once.
-      if (!switchTo && FALLBACK_LANG[recLang] && !finalText.trim() && !interimText && !fatal) {
-        refusedLangs.add(recLang);
-        switchTo = FALLBACK_LANG[recLang];
       }
       if (switchTo) {
         recLang = switchTo;

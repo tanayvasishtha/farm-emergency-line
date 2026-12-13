@@ -208,6 +208,16 @@ export function createFlow(data, ui) {
   // After the critical steps, the person can keep asking by voice: "paani deu
   // ka?", "haldi lagau ka?", "kiti vel?". Answers are fixed text per topic and
   // emergency. Up to 4 questions; silence ends it.
+  // A new emergency, not a question about the current one. Decided on the best
+  // guess (what the screen shows): a stray word in Chrome's other guesses must
+  // not turn "can I give water?" into drowning. Any guess that is a question wins.
+  function newEmergency(q, current) {
+    const top = q.display || q.text;
+    if (matchQuestion(q.text, data.kw) || matchQuestion(top, data.kw)) return null;
+    const named = matchEmergency(top, data.kw).primary;
+    return named && named !== current ? named : null;
+  }
+
   // Advice, hospital and ambulance card for one emergency.
   async function handleEmergency(eid, id) {
     const p = pack();
@@ -231,8 +241,8 @@ export function createFlow(data, ui) {
       const text = q.display || q.text;
       if (isGoodbye(text, data.kw)) break;
       // A new emergency ("now he got a shock"), not a question about this one: give its advice.
-      const named = matchEmergency(q.text, data.kw).primary;
-      if (named && named !== eid && !matchQuestion(q.text, data.kw)) {
+      const named = newEmergency(q, eid);
+      if (named) {
         eid = named;
         await handleEmergency(eid, id);
       } else if (matchReply(text, data.kw) === "repeat") await playEmergency(eid, id);
@@ -292,8 +302,7 @@ export function createFlow(data, ui) {
         const q = await hear(id, { maxMs: 9000, silenceMs: 1500, immediate: isIPhone() });
         if (!q?.text) return null;
         const text = q.display || q.text;
-        const named = matchEmergency(q.text, data.kw).primary;
-        if (named && !matchQuestion(q.text, data.kw)) return { fresh: text };
+        if (newEmergency(q, null)) return { fresh: text };
         if (isGoodbye(text, data.kw)) return null;
         if (matchReply(text, data.kw) === "repeat") await playEmergency(lastEid, id);
         else await answerQuestion(q.text, lastEid, id);
@@ -452,7 +461,7 @@ export function createFlow(data, ui) {
       const reply = await hear(id, { maxMs: canHear() ? 5000 : 1500, silenceMs: 1000 });
       const answer = reply ? matchReply(reply.display || reply.text, data.kw) : null;
       // "No, a shock" or just "a shock": they named another emergency, so go straight to it.
-      const named = reply && answer !== "yes" ? matchEmergency(reply.text, data.kw) : null;
+      const named = reply && answer !== "yes" ? matchEmergency(reply.display || reply.text, data.kw) : null;
       if (named?.primary && named.primary !== match.primary) {
         match = named;
       } else if (answer === "no") {
