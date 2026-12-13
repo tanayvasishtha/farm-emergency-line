@@ -265,7 +265,7 @@ export default function Line() {
           </span>
           <div className="leading-tight">
             <h1 className="text-[13px] font-semibold tracking-tight sm:text-[15px] sm:whitespace-nowrap">Farm Emergency Line</h1>
-            <p className="text-xs text-muted-foreground">First aid by voice · 108</p>
+            <p className="text-xs text-muted-foreground">First aid by voice · {ambulance}</p>
           </div>
         </div>
         <div className="flex items-center gap-1.5">
@@ -415,7 +415,7 @@ export default function Line() {
             {ui && (
               <div className="flex items-center gap-2">
                 <div className="min-w-0 flex-1">
-                  <Stepper steps={ui.steps} current={step} />
+                  <Stepper steps={ui.steps.map((s: string) => (s === "108" ? ambulance : s))} current={step} />
                 </div>
                 {answerMs !== null && (
                   <span className="flex shrink-0 items-center gap-1 rounded-full border bg-card/80 px-2.5 py-1 text-xs font-medium tabular-nums text-muted-foreground">
@@ -495,7 +495,7 @@ export default function Line() {
             </Button>
           </div>
           <p className="text-center text-[11px] text-muted-foreground">
-            First-aid text follows national guidelines (NCDC, MoHFW). It does not replace a doctor. In any doubt, call 108.{" "}
+            First-aid text follows national guidelines (NCDC, MoHFW). It does not replace a doctor. In any doubt, call {ambulance}.{" "}
             <a href="/about" className="underline underline-offset-2">About</a>
           </p>
         </div>

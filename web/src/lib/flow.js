@@ -101,7 +101,28 @@ export function createFlow(data, ui) {
   let skipBlock = false; // "next" was tapped: leave the rest of this card unread
   let lastEid = null; // the emergency just handled, for questions typed after the flow ends
   let heardAt = null; // when the emergency was understood, for the answer-time badge
-  const talk = (line) => speak(line, pack().voiceFallback, { clip: data.clips?.[lang]?.[line] });
+  // Ambulance number for where the phone is (102 in Delhi). Known from the last
+  // location this phone had, then updated once this call gets a location. Every
+  // shown and spoken line uses it; a line that changes loses its recorded clip
+  // and is read by the phone's voice instead.
+  const lastAt = () => {
+    try {
+      return JSON.parse(localStorage.getItem("fel.lastAt") || "null");
+    } catch {
+      return null;
+    }
+  };
+  let ambulance = ambulanceNumber(DEMO_AT || lastAt());
+  const sw = (t) =>
+    typeof t !== "string" || ambulance === "108"
+      ? t
+      : t.replace(/108/g, ambulance).replace(new RegExp(`${ambulance} (या|or|किंवा|ಅಥವಾ) ${ambulance}`, "g"), ambulance);
+  const rawAdd = ui.add;
+  ui = { ...ui, add: (item) => rawAdd({ ...item, title: sw(item.title), lines: (item.lines || []).map(sw) }) };
+  const talk = (line) => {
+    const t = sw(line);
+    return speak(t, pack().voiceFallback, { clip: t === line ? data.clips?.[lang]?.[line] : undefined });
+  };
 
   // A line that changes per call, spoken as recorded parts. "Next" skips the rest.
   async function talkParts(parts, id) {
@@ -263,6 +284,8 @@ export function createFlow(data, ui) {
     const here = DEMO_AT || (await getPosition(10000));
     if (cancelled(id)) throw new Error("cancelled");
     if (here) {
+      ambulance = ambulanceNumber(here);
+      localStorage.setItem("fel.lastAt", JSON.stringify({ lat: Math.round(here.lat * 20) / 20, lon: Math.round(here.lon * 20) / 20 }));
       const name = navigator.onLine ? await placeName(here, lang) : null;
       return { here, label: name ? `${name} (${formatCoords(here)})` : formatCoords(here) };
     }
@@ -278,7 +301,8 @@ export function createFlow(data, ui) {
   async function show108(nameLine, placeLabel, id, here = null) {
     if (cancelled(id)) throw new Error("cancelled");
     const p = pack();
-    const number = ambulanceNumber(here);
+    if (here) ambulance = ambulanceNumber(here);
+    const number = ambulance;
     const swap = (t) => (number === "108" ? t : t.replaceAll("108", number));
     const line = swap(fill(p.say.card108, { name: nameLine, place: placeLabel }));
     const OR112 = { mr: "किंवा 112 (सर्व भारत)", hi: "या 112 (पूरे भारत में)", kn: "ಅಥವಾ 112 (ಇಡೀ ಭಾರತ)", en: "Or 112 (all of India)" };
