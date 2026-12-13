@@ -149,7 +149,10 @@ const FALLBACK_LANG = { "mr-IN": "hi-IN" };
 const MIC_PROBLEM = new Set(["not-allowed", "audio-capture", "aborted"]);
 const refusedLangs = new Set();
 
-export function listen(lang, { maxMs = 8000, silenceMs = 1500, onInterim, onMicError, onReady, onTapNeeded, second = false } = {}) {
+// iPhone opens the mic only for a session started inside a tap (see tapToListen).
+export const isIPhone = () => onIPhone;
+
+export function listen(lang, { maxMs = 8000, silenceMs = 1500, onInterim, onMicError, onReady, onTapNeeded, second = false, immediate = false } = {}) {
   if (queuedText) {
     const text = queuedText;
     queuedText = null;
@@ -166,7 +169,7 @@ export function listen(lang, { maxMs = 8000, silenceMs = 1500, onInterim, onMicE
     });
   // No speech recognition at all: typing (or Wispr Flow dictation) is the input, so allow more time.
   if (!canListen && !onServer) return typedUntil(maxMs * 3);
-  if (onIPhone && iphoneMissed && !onServer) {
+  if (onIPhone && iphoneMissed && !onServer && !immediate) {
     onTapNeeded?.();
     return typedUntil(maxMs * 2);
   }
@@ -340,7 +343,9 @@ export function listen(lang, { maxMs = 8000, silenceMs = 1500, onInterim, onMicE
         markEnded();
       }
     };
-    Promise.race([prevEnded, new Promise((r) => setTimeout(r, 1500))]).then(() => setTimeout(go, onIPhone ? 600 : isAndroid ? 300 : 0));
+    // Started by the tap itself: open the mic now, while the tap still counts.
+    if (immediate) go();
+    else Promise.race([prevEnded, new Promise((r) => setTimeout(r, 1500))]).then(() => setTimeout(go, onIPhone ? 600 : isAndroid ? 300 : 0));
   });
 
   // If the mic fails or hears nothing early (permission denied, no device),

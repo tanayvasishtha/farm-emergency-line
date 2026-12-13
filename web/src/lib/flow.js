@@ -12,7 +12,7 @@
 //   ui.mode(name)           -> "questions" while follow-up questions are open, then "done"
 
 import { prepareKeywords, matchEmergency, matchReply, matchQuestion, isGoodbye } from "./matcher.js";
-import { canHear, listen, speak, hush, stopListening, clearTyped, enableServerSpeech } from "./speech.js";
+import { canHear, listen, speak, hush, stopListening, clearTyped, enableServerSpeech, isIPhone } from "./speech.js";
 import { loadProfile } from "./profile.js";
 import { parseCsv, nearestHospital, getPosition, placeName, townFromSpeech, formatCoords, ambulanceNumber } from "./geo.js";
 
@@ -322,7 +322,7 @@ export function createFlow(data, ui) {
   async function findEmergency(id) {
     const p = pack();
     for (let attempt = 1; attempt <= 2; attempt++) {
-      const heard = await hear(id, { maxMs: 8000, silenceMs: 1500, second: attempt === 2 });
+      const heard = await hear(id, { maxMs: 8000, silenceMs: 1500, second: attempt === 2, immediate: attempt === 1 && isIPhone() });
       if (heard?.text) {
         ui.status("thinking");
         const m = matchEmergency(heard.text, data.kw);
@@ -438,7 +438,10 @@ export function createFlow(data, ui) {
     const id = ++runId;
     const p = pack();
     try {
-      await say(p.say.greet, id);
+      // iPhone: the tap that started the line must also open the mic, so the
+      // greeting is shown, not spoken, and the first listen starts at once.
+      if (isIPhone()) ui.add({ kind: "say", lines: [p.say.greet] });
+      else await say(p.say.greet, id);
       let match = await findEmergency(id);
       if (!match) return await giveUpTo108(id);
 
