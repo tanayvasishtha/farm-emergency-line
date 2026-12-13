@@ -263,7 +263,7 @@ export default function Line() {
           </span>
           <div className="leading-tight">
             <h1 className="text-[13px] font-semibold tracking-tight sm:text-[15px] sm:whitespace-nowrap">Farm Emergency Line</h1>
-            <p className="text-xs text-muted-foreground">Maharashtra · 108</p>
+            <p className="text-xs text-muted-foreground">First aid by voice · 108</p>
           </div>
         </div>
         <div className="flex items-center gap-1.5">
