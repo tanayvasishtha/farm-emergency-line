@@ -45,6 +45,29 @@ const spokenKm = (km) => (km <= 30 ? Math.max(1, Math.round(km)) : Math.min(MAX_
 // The same split as part_lines() in scripts/make_audio.py: "Nearest hospital: X" + "about 12 km. Call first."
 const splitAt = (tpl, sep) => [tpl.slice(0, tpl.indexOf(sep)) + ".", tpl.slice(tpl.indexOf(sep) + sep.length)];
 const QUESTION_TURNS = 4;
+// Rough drive time: straight-line km x 1.4 for village roads, at 40 km/h, rounded up to 5 minutes.
+const driveMinutes = (km) => Math.max(5, 5 * Math.ceil((km * 1.4 * 60) / 40 / 5));
+// Real drive time from OpenStreetMap routing when there is signal. Offline, or
+// if it takes over 4 seconds, the rough estimate above stays on the card.
+async function roadMinutes(from, to) {
+  try {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 4000);
+    const url = `https://router.project-osrm.org/route/v1/driving/${from.lon},${from.lat};${to.lon},${to.lat}?overview=false`;
+    const res = await fetch(url, { signal: ctl.signal });
+    clearTimeout(t);
+    const sec = (await res.json())?.routes?.[0]?.duration;
+    return sec > 0 ? Math.max(5, 5 * Math.ceil(sec / 60 / 5)) : null;
+  } catch {
+    return null;
+  }
+}
+const DRIVE = {
+  mr: "रस्त्याने सुमारे {n} मिनिटे",
+  hi: "सड़क से लगभग {n} मिनट",
+  kn: "ರಸ್ತೆಯಲ್ಲಿ ಸುಮಾರು {n} ನಿಮಿಷ",
+  en: "About {n} min by road",
+};
 
 // Opening WhatsApp or the dialer puts this page in the background. Wait for the
 // person to come back before opening the mic.
@@ -274,7 +297,9 @@ export function createFlow(data, ui) {
     const km = spokenKm(hospital.km);
     const localName = hospital[`name_${lang}`] || hospital.name;
     const line = fill(p.say.hospitalLine, { hospital: localName, km });
-    ui.add({ kind: "hospital", title: p.ui.hospital, lines: [line], meta: { hospital, km } });
+    const driveText = (n) => fill(DRIVE[lang] || DRIVE.en, { n });
+    const card = ui.add({ kind: "hospital", title: p.ui.hospital, lines: [line], meta: { hospital, km, drive: driveText(driveMinutes(hospital.km)) } });
+    roadMinutes(here, hospital).then((n) => n && ui.update?.(card, { drive: driveText(n) }));
     ui.status("speaking");
     await talkParts(splitAt(p.say.hospitalLine, ", ").map((t) => fill(t, { hospital: localName, km })), id);
     ui.status("idle");

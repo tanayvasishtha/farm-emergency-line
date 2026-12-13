@@ -152,6 +152,8 @@ export default function Line() {
         setItems((prev) => [...prev, { ...item, id }]);
         return id;
       },
+      update: (id: number, meta: Record<string, unknown>) =>
+        setItems((prev) => prev.map((it) => (it.id === id ? { ...it, meta: { ...it.meta, ...meta } } : it))),
       highlight: (id: number, index: number) => setHighlight({ id, index }),
       interim: (t: string) => setInterim(t),
       micError: (code: string) => setMicError(code),
@@ -645,6 +647,7 @@ function FeedItem({ item, highlight, ui, contacts = [] }: { item: Item; highligh
         <p className="text-lg leading-snug font-semibold text-pretty">{item.lines[0]}</p>
         <div className="mt-3 flex flex-wrap gap-2">
           <Badge variant="secondary">{h?.district}</Badge>
+          {typeof item.meta?.drive === "string" && <Badge variant="secondary">{item.meta.drive}</Badge>}
           <Badge variant="outline">{ui?.callConfirm}</Badge>
         </div>
         <p className="mt-2 text-xs text-muted-foreground">{h?.name}</p>
