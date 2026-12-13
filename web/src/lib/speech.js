@@ -311,7 +311,8 @@ export function listen(lang, { maxMs = 8000, silenceMs = 1500, onInterim, onMicE
         restart();
         return;
       }
-      if (!finalText.trim() && !fatal && Date.now() - started < maxMs - 800) {
+      // Not on iPhone: every new session there can show the permission prompt again.
+      if (!onIPhone && !finalText.trim() && !fatal && Date.now() - started < maxMs - 800) {
         restart();
         return;
       }
