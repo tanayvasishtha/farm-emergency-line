@@ -65,6 +65,14 @@ const FATAL = new Set(["not-allowed", "service-not-allowed", "audio-capture", "n
 // and our own silence timer decides when the person has finished.
 const isAndroid = typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent);
 
+// Many Android phones have no Marathi in their speech engine and refuse mr-IN,
+// while Hindi works. Both are written in Devanagari and the matcher knows the
+// Marathi words, so when Marathi is refused we listen with the Hindi engine.
+// Everything the line says and shows stays in Marathi.
+const FALLBACK_LANG = { "mr-IN": "hi-IN" };
+const REFUSED = new Set(["language-not-supported", "service-not-allowed"]);
+const refusedLangs = new Set();
+
 export function listen(lang, { maxMs = 8000, silenceMs = 1500, onInterim, onMicError, onReady, second = false } = {}) {
   if (queuedText) {
     const text = queuedText;
@@ -87,7 +95,9 @@ export function listen(lang, { maxMs = 8000, silenceMs = 1500, onInterim, onMicE
   const spoken = onServer ? recordAndSend(lang, { maxMs, silenceMs, onMicError, onReady }, () => { cancelled = true; }) : new Promise((resolve) => {
     const rec = new Recognition();
     activeRecognition = rec;
-    rec.lang = lang;
+    let recLang = refusedLangs.has(lang) && FALLBACK_LANG[lang] ? FALLBACK_LANG[lang] : lang;
+    let switchTo = null;
+    rec.lang = recLang;
     rec.interimResults = true;
     rec.maxAlternatives = 3;
     rec.continuous = !isAndroid;
@@ -163,6 +173,12 @@ export function listen(lang, { maxMs = 8000, silenceMs = 1500, onInterim, onMicE
       onReady?.();
     };
     rec.onerror = (e) => {
+      // This phone refuses the language: try again at once with the fallback engine.
+      if (REFUSED.has(e.error) && FALLBACK_LANG[recLang]) {
+        refusedLangs.add(recLang);
+        switchTo = FALLBACK_LANG[recLang];
+        return;
+      }
       if (FATAL.has(e.error)) {
         fatal = true;
         // The browser's engine is missing or unreachable, not the mic: use ours from now on.
@@ -177,6 +193,17 @@ export function listen(lang, { maxMs = 8000, silenceMs = 1500, onInterim, onMicE
     // mic is fine, start it again so the person can still speak.
     rec.onend = () => {
       if (done) return;
+      if (switchTo) {
+        recLang = switchTo;
+        switchTo = null;
+        rec.lang = recLang;
+        try {
+          rec.start();
+          return;
+        } catch {
+          /* fall through */
+        }
+      }
       if (!finalText.trim() && !fatal && Date.now() - started < maxMs - 800) {
         try {
           rec.start();
