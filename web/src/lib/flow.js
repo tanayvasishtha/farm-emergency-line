@@ -227,8 +227,14 @@ export function createFlow(data, ui) {
     const p = pack();
     const topic = matchQuestion(text, data.kw);
     const answer = topic ? p.faq[topic]?.[eid] || p.faq[topic]?.default : null;
-    if (answer) await answerLine(answer, id);
-    else await say(p.say.faqUnknown, id);
+    if (answer) return answerLine(answer, id);
+    // No answer for this question ("what can I do to save him?"): never leave
+    // them with nothing. Read the "do this now" steps again, then the ambulance.
+    const e = p.emergencies[eid];
+    if (!e?.do_now?.length) return say(p.say.faqUnknown, id);
+    await say(p.say.faqFallback || p.say.faqUnknown, id);
+    await readBlock("donow", p.ui.doNow, e.do_now, id);
+    await say(p.say.goTo108, id);
   }
 
   // Text typed after the flow has ended. A question about the same emergency is
