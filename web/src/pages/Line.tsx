@@ -122,6 +122,30 @@ export default function Line() {
   const [interim, setInterim] = useState("");
   const [typed, setTyped] = useState("");
   const [running, setRunning] = useState(false);
+  // Keep the screen on while the line is talking or listening, so the phone
+  // does not lock in the middle of the advice. Released when it stops.
+  useEffect(() => {
+    if (!running || !("wakeLock" in navigator)) return;
+    let lock: { release: () => Promise<void> } | null = null;
+    let done = false;
+    const take = () =>
+      (navigator as Navigator & { wakeLock: { request: (t: "screen") => Promise<{ release: () => Promise<void> }> } }).wakeLock
+        .request("screen")
+        .then((l) => {
+          if (done) l.release().catch(() => {});
+          else lock = l;
+        })
+        .catch(() => {});
+    take();
+    // The browser drops the lock when the page is hidden; take it again on return.
+    const back = () => document.visibilityState === "visible" && !done && take();
+    document.addEventListener("visibilitychange", back);
+    return () => {
+      done = true;
+      document.removeEventListener("visibilitychange", back);
+      lock?.release().catch(() => {});
+    };
+  }, [running]);
   const [orbFailed, setOrbFailed] = useState(false);
   const [orbLoaded, setOrbLoaded] = useState(false);
   const [online, setOnline] = useState(navigator.onLine);
