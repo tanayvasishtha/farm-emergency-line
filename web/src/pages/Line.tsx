@@ -27,7 +27,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { LANGS, createFlow, loadData } from "@/lib/flow.js";
-import { submitTyped, canHear, unlockAudio } from "@/lib/speech.js";
+import { submitTyped, canHear, unlockAudio, tapToListen } from "@/lib/speech.js";
 import { cueFor } from "@/lib/cues.js";
 
 // The animated orb (Rive, WebGL) loads after the page so the line itself appears at once.
@@ -357,8 +357,8 @@ export default function Line() {
           )}
 
           <button
-            onClick={start}
-            disabled={!flow || running}
+            onClick={() => (running && status === "listening" ? tapToListen() : start())}
+            disabled={!flow || (running && status !== "listening")}
             aria-label={micLabel}
             className={cn(
               "group relative grid shrink-0 place-items-center rounded-full outline-none transition-all duration-500 focus-visible:ring-4 focus-visible:ring-ring/40 disabled:cursor-default",

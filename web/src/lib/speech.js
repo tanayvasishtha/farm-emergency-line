@@ -20,6 +20,10 @@ export const canHear = () => canListen || serverSpeech;
 let typedWaiter = null;
 let queuedText = null;
 let activeRecognition = null;
+// Android Chrome gives a new session no audio if it starts while the last one
+// is still closing, so the first listen works and the next ones hear nothing.
+// Each session waits for the previous one to end.
+let lastEnded = Promise.resolve();
 let cancelActive = null; // ends the open mic session for good, so it cannot restart itself
 
 // Called by the UI when the user submits the text box. Text sent while the app
@@ -34,6 +38,62 @@ export function submitTyped(text) {
   }
   queuedText = text;
   return false;
+}
+
+// Tapping the mic while the line waits for an answer. iPhone browsers open the mic
+// reliably only when a tap starts it, so a listen the line started by itself can
+// hear nothing there. The tap replaces that session and keeps the same wait.
+let handOverActive = null;
+let currentRecLang = "hi-IN";
+export function tapToListen() {
+  if (!typedWaiter || !Recognition) return false;
+  const waiter = typedWaiter;
+  handOverActive?.();
+  const rec = new Recognition();
+  rec.lang = currentRecLang;
+  rec.interimResults = false;
+  rec.maxAlternatives = 3;
+  rec.continuous = false;
+  let text = "";
+  let display = "";
+  // Do not rely on the browser to end the session: stop shortly after the words, or after 8 s.
+  let quiet = null;
+  const stop = () => { try { rec.stop(); } catch { /* already stopped */ } };
+  const cap = setTimeout(stop, 8000);
+  rec.onresult = (event) => {
+    clearTimeout(quiet);
+    quiet = setTimeout(stop, 900);
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const result = event.results[i];
+      if (!result.isFinal) continue;
+      const alts = [...result].map((a) => a.transcript);
+      text += " " + alts.join(" ");
+      display += " " + alts[0];
+    }
+  };
+  rec.onerror = () => {};
+  rec.onend = () => {
+    clearTimeout(quiet);
+    clearTimeout(cap);
+    if (activeRecognition === rec) {
+      activeRecognition = null;
+      cancelActive = null;
+    }
+    if (typedWaiter !== waiter) return;
+    typedWaiter = null;
+    waiter(text.trim() ? { text: text.trim(), display: display.trim(), confidence: 0.9, via: "voice" } : null);
+  };
+  activeRecognition = rec;
+  cancelActive = () => {
+    try { rec.abort(); } catch { /* already stopped */ }
+  };
+  try {
+    rec.start();
+  } catch {
+    typedWaiter = null;
+    waiter(null);
+  }
+  return true;
 }
 
 export function clearTyped() {
@@ -63,7 +123,12 @@ const FATAL = new Set(["not-allowed", "service-not-allowed", "audio-capture", "n
 // session. Desktop Chrome ends a non-continuous session at the first short pause
 // ("majhya bhavala ... saap chavla" loses the snake), so it listens continuously
 // and our own silence timer decides when the person has finished.
-const isAndroid = typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent);
+// iPhone Safari (and every iPhone browser, all WebKit) behaves the same way:
+// continuous mode is unreliable and a mic opened right after audio hears nothing.
+const onIPhone =
+  typeof navigator !== "undefined" &&
+  (/iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
+const isAndroid = typeof navigator !== "undefined" && (/Android/i.test(navigator.userAgent) || onIPhone);
 
 // Many Android phones have no Marathi in their speech engine and refuse mr-IN,
 // while Hindi works. Both are written in Devanagari and the matcher knows the
@@ -99,9 +164,14 @@ export function listen(lang, { maxMs = 8000, silenceMs = 1500, onInterim, onMicE
   const spoken = onServer ? recordAndSend(lang, { maxMs, silenceMs, onMicError, onReady }, () => { cancelled = true; }) : new Promise((resolve) => {
     const rec = new Recognition();
     activeRecognition = rec;
+    let markEnded;
+    const ended = new Promise((r) => { markEnded = r; });
+    const prevEnded = lastEnded;
+    lastEnded = ended;
     let recLang = refusedLangs.has(lang) && FALLBACK_LANG[lang] ? FALLBACK_LANG[lang] : lang;
     let switchTo = null;
     rec.lang = recLang;
+    currentRecLang = recLang;
     rec.interimResults = true;
     rec.maxAlternatives = 3;
     rec.continuous = !isAndroid;
@@ -122,6 +192,7 @@ export function listen(lang, { maxMs = 8000, silenceMs = 1500, onInterim, onMicE
       if (activeRecognition === rec) {
         activeRecognition = null;
         cancelActive = null;
+        handOverActive = null;
       }
       // Words still marked interim count too: they were heard, just not sealed.
       const text = (finalText + " " + interimText).trim();
@@ -132,6 +203,18 @@ export function listen(lang, { maxMs = 8000, silenceMs = 1500, onInterim, onMicE
     // The person's time starts when the mic opens, which can take two seconds.
     let opened = false;
     let maxTimer = setTimeout(finish, maxMs + 2500);
+
+    // A tap takes over: stop this session but leave the wait open for the tap's answer.
+    handOverActive = () => {
+      if (done) return;
+      done = true;
+      clearTimeout(silenceTimer);
+      clearTimeout(maxTimer);
+      activeRecognition = null;
+      cancelActive = null;
+      handOverActive = null;
+      try { rec.abort(); } catch { /* already stopped */ }
+    };
 
     cancelActive = () => {
       if (done) return;
@@ -195,8 +278,22 @@ export function listen(lang, { maxMs = 8000, silenceMs = 1500, onInterim, onMicE
     };
     // Android ends a session after a short silence. While time is left and the
     // mic is fine, start it again so the person can still speak.
+    // Restarting the instant a session ends gets no audio on Android: wait a moment.
+    const restart = () =>
+      setTimeout(() => {
+        if (done) return markEnded();
+        try {
+          rec.start();
+        } catch {
+          finish();
+          markEnded();
+        }
+      }, onIPhone ? 400 : isAndroid ? 250 : 0);
     rec.onend = () => {
-      if (done) return;
+      if (done) {
+        markEnded();
+        return;
+      }
       // Closed in Marathi without hearing a word: try the fallback engine once.
       if (!switchTo && FALLBACK_LANG[recLang] && !finalText.trim() && !interimText && !fatal) {
         refusedLangs.add(recLang);
@@ -206,28 +303,30 @@ export function listen(lang, { maxMs = 8000, silenceMs = 1500, onInterim, onMicE
         recLang = switchTo;
         switchTo = null;
         rec.lang = recLang;
-        try {
-          rec.start();
-          return;
-        } catch {
-          /* fall through */
-        }
+        currentRecLang = recLang;
+        restart();
+        return;
       }
       if (!finalText.trim() && !fatal && Date.now() - started < maxMs - 800) {
-        try {
-          rec.start();
-          return;
-        } catch {
-          /* fall through */
-        }
+        restart();
+        return;
       }
       finish();
+      markEnded();
     };
-    try {
-      rec.start();
-    } catch {
-      finish();
-    }
+    const go = () => {
+      if (done) {
+        markEnded();
+        return;
+      }
+      try {
+        rec.start();
+      } catch {
+        finish();
+        markEnded();
+      }
+    };
+    Promise.race([prevEnded, new Promise((r) => setTimeout(r, 1500))]).then(() => setTimeout(go, onIPhone ? 600 : isAndroid ? 300 : 0));
   });
 
   // If the mic fails or hears nothing early (permission denied, no device),

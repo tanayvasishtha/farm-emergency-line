@@ -425,8 +425,15 @@ export function createFlow(data, ui) {
 
       await say(fill(p.say.confirm, { name: p.emergencies[match.primary].name }), id);
       // Without speech recognition listen() allows three times as long for typing.
-      const reply = await hear(id, { maxMs: canHear() ? 3000 : 1000, silenceMs: 900 });
-      if (reply && matchReply(reply.display || reply.text, data.kw) === "no") {
+      // Five seconds: the mic can take two to open on Android, and a "no" missed here
+      // means the wrong advice. Silence still goes on, since nobody should wait in an emergency.
+      const reply = await hear(id, { maxMs: canHear() ? 5000 : 1500, silenceMs: 1000 });
+      const answer = reply ? matchReply(reply.display || reply.text, data.kw) : null;
+      // "No, a shock" or just "a shock": they named another emergency, so go straight to it.
+      const named = reply && answer !== "yes" ? matchEmergency(reply.text, data.kw) : null;
+      if (named?.primary && named.primary !== match.primary) {
+        match = named;
+      } else if (answer === "no") {
         await say(p.say.askWhich, id);
         const again = await hear(id, { maxMs: 6000, second: true });
         const m2 = again ? matchEmergency(again.text, data.kw) : null;
