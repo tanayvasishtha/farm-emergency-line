@@ -169,7 +169,10 @@ export function listen(lang, { maxMs = 8000, silenceMs = 1500, onInterim, onMicE
     });
   // No speech recognition at all: typing (or Wispr Flow dictation) is the input, so allow more time.
   if (!canListen && !onServer) return typedUntil(maxMs * 3);
-  if (onIPhone && iphoneMissed && !onServer && !immediate) {
+  // Remember the language for a tap that may replace this listen.
+  currentRecLang = refusedLangs.has(lang) && FALLBACK_LANG[lang] ? FALLBACK_LANG[lang] : lang;
+  // Only callers with a tap target (the main screen's orb) wait for a tap.
+  if (onIPhone && iphoneMissed && onTapNeeded && !onServer && !immediate) {
     onTapNeeded?.();
     return typedUntil(maxMs * 2);
   }
