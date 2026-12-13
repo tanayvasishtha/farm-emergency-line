@@ -164,6 +164,7 @@ export function createFlow(data, ui) {
         onInterim: ui.interim,
         onMicError: ui.micError,
         onReady: () => ui.status("listening"),
+        onTapNeeded: () => ui.status("idle"),
       });
       document.removeEventListener("visibilitychange", onHide);
       // Nothing heard because the person was in another app: listen again.
@@ -207,6 +208,19 @@ export function createFlow(data, ui) {
   // After the critical steps, the person can keep asking by voice: "paani deu
   // ka?", "haldi lagau ka?", "kiti vel?". Answers are fixed text per topic and
   // emergency. Up to 4 questions; silence ends it.
+  // Advice, hospital and ambulance card for one emergency.
+  async function handleEmergency(eid, id) {
+    const p = pack();
+    lastEid = eid;
+    ui.add({ kind: "badge", lines: [p.emergencies[eid].name], meta: { emergency: eid } });
+    await playEmergency(eid, id);
+    const { here, label } = await locate(id);
+    const hospital = here ? await showHospital(eid, here, id) : null;
+    await show108(p.emergencies[eid].name, label, id, here);
+    if (cancelled(id)) return;
+    logCase({ type: eid, district: hospital?.district || "unknown", called108: false, here });
+  }
+
   async function questions(eid, id) {
     const p = pack();
     ui.mode("questions");
@@ -216,7 +230,12 @@ export function createFlow(data, ui) {
       if (!q?.text) break;
       const text = q.display || q.text;
       if (isGoodbye(text, data.kw)) break;
-      if (matchReply(text, data.kw) === "repeat") await playEmergency(eid, id);
+      // A new emergency ("now he got a shock"), not a question about this one: give its advice.
+      const named = matchEmergency(q.text, data.kw).primary;
+      if (named && named !== eid && !matchQuestion(q.text, data.kw)) {
+        eid = named;
+        await handleEmergency(eid, id);
+      } else if (matchReply(text, data.kw) === "repeat") await playEmergency(eid, id);
       else await answerQuestion(q.text, eid, id);
       if (turn < QUESTION_TURNS) await say(p.say.anotherQuestion, id);
     }
@@ -442,14 +461,8 @@ export function createFlow(data, ui) {
       }
 
       const eid = match.primary;
-      lastEid = eid;
-      ui.add({ kind: "badge", lines: [p.emergencies[eid].name], meta: { emergency: eid } });
-      await playEmergency(eid, id);
-      const { here, label } = await locate(id);
-      const hospital = here ? await showHospital(eid, here, id) : null;
-      await show108(p.emergencies[eid].name, label, id, here);
+      await handleEmergency(eid, id);
       if (cancelled(id)) return;
-      logCase({ type: eid, district: hospital?.district || "unknown", called108: false, here });
 
       if (match.secondary) {
         await say(fill(p.say.second, { name: p.emergencies[match.secondary].name }), id);

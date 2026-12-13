@@ -44,6 +44,9 @@ export function submitTyped(text) {
 // reliably only when a tap starts it, so a listen the line started by itself can
 // hear nothing there. The tap replaces that session and keeps the same wait.
 let handOverActive = null;
+// iPhone: after a session the line opened by itself heard nothing, the next one
+// usually hears nothing too. Wait for a tap instead, which always opens the mic.
+let iphoneMissed = false;
 let currentRecLang = "hi-IN";
 export function tapToListen() {
   if (!typedWaiter || !Recognition) return false;
@@ -81,6 +84,7 @@ export function tapToListen() {
     }
     if (typedWaiter !== waiter) return;
     typedWaiter = null;
+    if (text.trim()) iphoneMissed = false;
     waiter(text.trim() ? { text: text.trim(), display: display.trim(), confidence: 0.9, via: "voice" } : null);
   };
   activeRecognition = rec;
@@ -145,7 +149,7 @@ const FALLBACK_LANG = { "mr-IN": "hi-IN" };
 const MIC_PROBLEM = new Set(["not-allowed", "audio-capture", "aborted"]);
 const refusedLangs = new Set();
 
-export function listen(lang, { maxMs = 8000, silenceMs = 1500, onInterim, onMicError, onReady, second = false } = {}) {
+export function listen(lang, { maxMs = 8000, silenceMs = 1500, onInterim, onMicError, onReady, onTapNeeded, second = false } = {}) {
   if (queuedText) {
     const text = queuedText;
     queuedText = null;
@@ -162,6 +166,10 @@ export function listen(lang, { maxMs = 8000, silenceMs = 1500, onInterim, onMicE
     });
   // No speech recognition at all: typing (or Wispr Flow dictation) is the input, so allow more time.
   if (!canListen && !onServer) return typedUntil(maxMs * 3);
+  if (onIPhone && iphoneMissed && !onServer) {
+    onTapNeeded?.();
+    return typedUntil(maxMs * 2);
+  }
 
   let cancelled = false;
   const spoken = onServer ? recordAndSend(lang, { maxMs, silenceMs, onMicError, onReady }, () => { cancelled = true; }) : new Promise((resolve) => {
@@ -201,6 +209,7 @@ export function listen(lang, { maxMs = 8000, silenceMs = 1500, onInterim, onMicE
       // Words still marked interim count too: they were heard, just not sealed.
       const text = (finalText + " " + interimText).trim();
       const display = (topText + " " + interimText).trim();
+      if (onIPhone && !cancelled) iphoneMissed = !text;
       resolve(text ? { text, display, confidence, via: "voice" } : null);
     };
 
@@ -499,6 +508,7 @@ let endClip = null;
 let unlocked = false;
 
 export function unlockAudio() {
+  iphoneMissed = false; // a fresh tap: let the line open the mic by itself again
   player ??= new Audio();
   if (unlocked) return;
   unlocked = true;
