@@ -357,8 +357,8 @@ export default function Line() {
           )}
 
           <button
-            onClick={() => (running && status === "listening" ? tapToListen() : start())}
-            disabled={!flow || (running && status !== "listening")}
+            onClick={() => (running ? tapToListen() : start())}
+            disabled={!flow || (running && status === "speaking")}
             aria-label={micLabel}
             className={cn(
               "group relative grid shrink-0 place-items-center rounded-full outline-none transition-all duration-500 focus-visible:ring-4 focus-visible:ring-ring/40 disabled:cursor-default",

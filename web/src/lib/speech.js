@@ -50,7 +50,7 @@ export function tapToListen() {
   const waiter = typedWaiter;
   handOverActive?.();
   const rec = new Recognition();
-  rec.lang = currentRecLang;
+  rec.lang = onIPhone && FALLBACK_LANG[currentRecLang] ? FALLBACK_LANG[currentRecLang] : currentRecLang;
   rec.interimResults = false;
   rec.maxAlternatives = 3;
   rec.continuous = false;
@@ -95,6 +95,9 @@ export function tapToListen() {
   }
   return true;
 }
+
+// True while the line is waiting for an answer (spoken or typed).
+export const isWaiting = () => Boolean(typedWaiter);
 
 export function clearTyped() {
   queuedText = null;
@@ -168,7 +171,8 @@ export function listen(lang, { maxMs = 8000, silenceMs = 1500, onInterim, onMicE
     const ended = new Promise((r) => { markEnded = r; });
     const prevEnded = lastEnded;
     lastEnded = ended;
-    let recLang = refusedLangs.has(lang) && FALLBACK_LANG[lang] ? FALLBACK_LANG[lang] : lang;
+    // Apple's speech engine has no Marathi, so iPhones go straight to the fallback.
+    let recLang = (onIPhone || refusedLangs.has(lang)) && FALLBACK_LANG[lang] ? FALLBACK_LANG[lang] : lang;
     let switchTo = null;
     rec.lang = recLang;
     currentRecLang = recLang;
