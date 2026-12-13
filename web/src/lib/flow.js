@@ -16,7 +16,7 @@ import { canHear, listen, speak, hush, stopListening, clearTyped, enableServerSp
 import { loadProfile } from "./profile.js";
 import { parseCsv, nearestHospital, getPosition, placeName, townFromSpeech, formatCoords } from "./geo.js";
 
-export const LANGS = ["mr", "hi", "kn"];
+export const LANGS = ["mr", "hi", "kn", "en"];
 
 export async function loadData() {
   const get = (p) => fetch(p).then((r) => (p.endsWith(".csv") ? r.text() : r.json()));

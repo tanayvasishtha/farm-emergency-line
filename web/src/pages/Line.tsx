@@ -54,13 +54,13 @@ class OrbBoundary extends Component<{ onError: () => void; children: ReactNode }
 
 type Kind = "say" | "heard" | "donot" | "donow" | "hospital" | "card108" | "badge" | "answer";
 type Item = { id: number; kind: Kind; title?: string; lines: string[]; meta?: Record<string, unknown> };
-type Lang = "mr" | "hi" | "kn";
+type Lang = "mr" | "hi" | "kn" | "en";
 type Data = Awaited<ReturnType<typeof loadData>>;
 type UiText = Record<string, any>;
 type OrbVariant = "opal" | "mana" | "halo" | "glint" | "command" | "obsidian";
 
 const ORB = (new URLSearchParams(window.location.search).get("orb") as OrbVariant) || "opal";
-const LANG_LABEL: Record<Lang, string> = { mr: "मराठी", hi: "हिंदी", kn: "ಕನ್ನಡ" };
+const LANG_LABEL: Record<Lang, string> = { mr: "मराठी", hi: "हिंदी", kn: "ಕನ್ನಡ", en: "English" };
 // Ten big tiles on the home screen; every other emergency is reached by voice.
 const TILES = ["snake", "scorpion", "pesticide", "dog", "heat", "chest", "bleeding", "burn", "fracture", "general"] as const;
 const ICON: Record<string, string> = {
@@ -83,6 +83,10 @@ const PHRASE: Record<Lang, Record<string, string>> = {
     snake: "ಹಾವು ಕಚ್ಚಿದೆ", scorpion: "ಚೇಳು ಕುಟುಕಿತು", pesticide: "ಕೀಟನಾಶಕ ಕುಡಿದ", dog: "ನಾಯಿ ಕಚ್ಚಿದೆ", heat: "ಬಿಸಿಲಿನಲ್ಲಿ ತಲೆ ಸುತ್ತು ಬಂದು ಬಿದ್ದ",
     chest: "ಎದೆ ನೋವು ಇದೆ", bleeding: "ತುಂಬಾ ರಕ್ತ ಬರುತ್ತಿದೆ", burn: "ಕೈ ಸುಟ್ಟಿದೆ", fracture: "ಬಿದ್ದು ಮೂಳೆ ಮುರಿದಿದೆ", general: "ತುಂಬಾ ಜ್ವರ ಇದೆ",
   },
+  en: {
+    snake: "A snake bit him", scorpion: "A scorpion stung her", pesticide: "He drank pesticide", dog: "A dog bit my child", heat: "He collapsed in the sun",
+    chest: "Bad chest pain", bleeding: "Bleeding a lot", burn: "Hand got burnt", fracture: "Fell, broken bone", general: "High fever",
+  },
 };
 
 const STEP_OF: Partial<Record<Kind, number>> = { badge: 0, donot: 1, donow: 2, hospital: 3, card108: 4 };
@@ -91,7 +95,8 @@ function startLang(): Lang {
   const saved = localStorage.getItem("fel.lang") as Lang | null;
   if (saved && LANGS.includes(saved)) return saved;
   const nav = (navigator.language || "").slice(0, 2) as Lang;
-  return LANGS.includes(nav) ? nav : "mr";
+  // English is offered on the language bar but never picked on its own: most phones here are set to English.
+  return nav !== "en" && LANGS.includes(nav) ? nav : "mr";
 }
 
 function OrbFallback({ state }: { state: PersonaState }) {
@@ -228,13 +233,13 @@ export default function Line() {
       {/* warm field glow behind everything */}
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(60%_60%_at_50%_0%,oklch(0.9_0.07_70/0.55),transparent)]" />
 
-      <header className="relative z-10 flex items-center justify-between gap-2 px-4 pt-4 pb-2 sm:px-6">
-        <div className="flex items-center gap-2.5">
+      <header className="relative z-10 flex items-center justify-between gap-2 px-3 pt-4 pb-2 sm:px-6">
+        <div className="flex min-w-0 items-center gap-2.5">
           <span className="hidden size-9 shrink-0 place-items-center rounded-xl sm:grid bg-[oklch(0.255_0.03_135)] text-[oklch(0.97_0.012_85)] shadow-sm">
             <PhoneIcon className="size-4" />
           </span>
           <div className="leading-tight">
-            <h1 className="text-[13px] font-semibold tracking-tight whitespace-nowrap sm:text-[15px]">Farm Emergency Line</h1>
+            <h1 className="text-[13px] font-semibold tracking-tight sm:text-[15px] sm:whitespace-nowrap">Farm Emergency Line</h1>
             <p className="text-xs text-muted-foreground">Maharashtra · 108</p>
           </div>
         </div>
@@ -257,11 +262,18 @@ export default function Line() {
               }}
               aria-pressed={l === lang}
               className={cn(
-                "min-h-9 rounded-full px-2 text-sm sm:px-3.5 transition-all",
+                "min-h-9 rounded-full px-1.5 text-sm sm:px-3.5 transition-all",
                 l === lang ? "bg-[oklch(0.255_0.03_135)] font-semibold text-[oklch(0.97_0.012_85)] shadow" : "text-muted-foreground hover:text-foreground"
               )}
             >
-              {LANG_LABEL[l]}
+              {l === "en" ? (
+                <>
+                  <span className="sm:hidden">EN</span>
+                  <span className="hidden sm:inline">English</span>
+                </>
+              ) : (
+                LANG_LABEL[l]
+              )}
             </button>
           ))}
         </nav>
@@ -280,9 +292,9 @@ export default function Line() {
             <div className="text-center">
               <h2 className="text-3xl [@media(max-height:700px)]:text-2xl font-semibold tracking-tight text-balance sm:text-4xl">{ui.headline}</h2>
               <p className="mx-auto mt-2 max-w-sm text-base text-pretty text-muted-foreground">{ui.lead}</p>
-              <p className="mx-auto mt-1.5 max-w-sm text-xs text-pretty text-muted-foreground/80" lang="en">
-                Tap the mic and say what happened in Marathi, Hindi or Kannada, like "saap chavla" (snakebite), or tap a picture.
-              </p>
+              {lang !== "en" && <p className="mx-auto mt-1.5 max-w-sm text-xs text-pretty text-muted-foreground/80" lang="en">
+                Say what happened in Marathi, Hindi or Kannada, like "saap chavla" (snakebite). For English, tap EN above.
+              </p>}
             </div>
           )}
 

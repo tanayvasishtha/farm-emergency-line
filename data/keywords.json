@@ -56,7 +56,12 @@
         "ಏನೋ ಕಚ್ಚಿತು",
         "kahitari chavla",
         "kuch kaat liya",
-        "something bit"
+        "something bit",
+        "snakebite",
+        "cobra",
+        "viper",
+        "krait",
+        "serpent"
       ],
       "weak": [
         "चावला",
@@ -77,7 +82,11 @@
         "dasa",
         "bite",
         "kachitu",
-        "kachchitu"
+        "kachchitu",
+        "bit",
+        "bitten",
+        "biting",
+        "bites"
       ]
     },
     "scorpion": {
@@ -100,7 +109,8 @@
         "bichchhu",
         "bichoo",
         "vinchva",
-        "vinchvane"
+        "vinchvane",
+        "scorpions"
       ],
       "weak": [
         "डंक",
@@ -109,7 +119,9 @@
         "dank",
         "nangi",
         "sting",
-        "ಕುಟುಕ"
+        "ಕುಟುಕ",
+        "stung",
+        "stinging"
       ]
     },
     "pesticide": {
@@ -131,7 +143,14 @@
         "छिड़क",
         "छिड़काव",
         "fawarni",
-        "chhidak"
+        "chhidak",
+        "insecticide",
+        "weedkiller",
+        "herbicide",
+        "poisoned",
+        "poisoning",
+        "organophosphate",
+        "chemical spray"
       ],
       "weak": [
         "पिलं",
@@ -185,7 +204,11 @@
         "ghaslet",
         "petrol",
         "diesel",
-        "mitti ka tel"
+        "mitti ka tel",
+        "drank",
+        "swallowed",
+        "drunk",
+        "chemical"
       ]
     },
     "dog": {
@@ -204,7 +227,11 @@
         "kutte",
         "dog",
         "naayi",
-        "nayi"
+        "nayi",
+        "dogs",
+        "puppy",
+        "rabies",
+        "rabid"
       ],
       "weak": [
         "चावला",
@@ -249,7 +276,13 @@
         "loo",
         "garmi",
         "heat",
-        "bisilu"
+        "bisilu",
+        "heatstroke",
+        "sunstroke",
+        "heat stroke",
+        "too much sun",
+        "in the sun",
+        "hot sun"
       ],
       "weak": [
         "चक्कर",
@@ -264,7 +297,9 @@
         "padli",
         "gir",
         "gira",
-        "biddu"
+        "biddu",
+        "dizzy",
+        "collapsed"
       ]
     },
     "chest": {
@@ -282,7 +317,11 @@
         "seena",
         "seene",
         "heart",
-        "hriday"
+        "hriday",
+        "heart attack",
+        "chest pain",
+        "chest",
+        "cardiac"
       ],
       "weak": [
         "दुखतं",
@@ -306,7 +345,6 @@
         "lakwa",
         "lakva",
         "paralysis",
-        "stroke",
         "tond vakda",
         "muh tedha",
         "मुंह टेढ़ा",
@@ -314,7 +352,21 @@
         "ಪಾಶ್ವವಾಯು",
         "ಪಾಶ್ವಾಯು",
         "ಪಾರ್ಶ್ವ",
-        "ಪಾಶ್ವ"
+        "ಪಾಶ್ವ",
+        "paralysed",
+        "paralyzed",
+        "brain stroke",
+        "had a stroke",
+        "a stroke",
+        "face drooping",
+        "face droop",
+        "face is drooping",
+        "slurred",
+        "one side weak",
+        "stroke is",
+        "has stroke",
+        "stroke patient",
+        "brain attack"
       ],
       "weak": [
         "वाकडं",
@@ -334,7 +386,10 @@
         "khoon",
         "khun",
         "bleeding",
-        "blood"
+        "blood",
+        "bleed",
+        "bleeds",
+        "blood loss"
       ],
       "weak": [
         "कापलं",
@@ -349,7 +404,11 @@
         "kapla",
         "cut",
         "ghav",
-        "jakham"
+        "jakham",
+        "deep cut",
+        "wound",
+        "sickle",
+        "axe"
       ]
     },
     "burn": {
@@ -375,7 +434,15 @@
         "burn",
         "aag",
         "ಸುಟ್ಟಿ",
-        "ಸುಟ್ಟಿದೆ"
+        "ಸುಟ್ಟಿದೆ",
+        "burnt",
+        "burned",
+        "burns",
+        "scald",
+        "scalded",
+        "fire",
+        "boiling water",
+        "acid"
       ],
       "weak": [
         "गरम पाणी",
@@ -415,7 +482,14 @@
         "tractor",
         "ಅಪಘಾತ",
         "ಆಕ್ಸಿಡೆಂಟ್",
-        "ಟ್ರ್ಯಾಕ್ಟರ್"
+        "ಟ್ರ್ಯಾಕ್ಟರ್",
+        "fractured",
+        "broke",
+        "broken bone",
+        "bone",
+        "fell from",
+        "fell off",
+        "run over"
       ],
       "weak": [
         "पडला",
@@ -431,7 +505,12 @@
         "मान",
         "पाठ",
         "कमर",
-        "ಬೆನ್ನು"
+        "ಬೆನ್ನು",
+        "fell",
+        "fallen",
+        "injured",
+        "injury",
+        "hurt"
       ]
     },
     "drowning": {
@@ -449,7 +528,13 @@
         "doob",
         "dooba",
         "drown",
-        "drowning"
+        "drowning",
+        "drowned",
+        "fell in the well",
+        "in the water",
+        "pond",
+        "canal",
+        "river"
       ],
       "weak": [
         "पाणी",
@@ -483,7 +568,11 @@
         "karent",
         "shock",
         "bijli",
-        "vij"
+        "vij",
+        "electric shock",
+        "electrocuted",
+        "live wire",
+        "electricity"
       ],
       "weak": [
         "तार",
@@ -514,7 +603,12 @@
         "mirgi",
         "daura",
         "seizure",
-        "jhatke"
+        "jhatke",
+        "seizures",
+        "convulsion",
+        "convulsions",
+        "epilepsy",
+        "shaking"
       ],
       "weak": [
         "तोंडाला फेस",
@@ -541,7 +635,16 @@
         "breathing",
         "ಉಸಿರ",
         "ಉಸಿರಾಡುತ್ತಿಲ್ಲ",
-        "ಉಸಿರಾಡ್ತಿಲ್ಲ"
+        "ಉಸಿರಾಡ್ತಿಲ್ಲ",
+        "choked",
+        "can't breathe",
+        "cannot breathe",
+        "not breathing",
+        "breathless",
+        "stuck in the throat",
+        "stuck in his throat",
+        "stuck in her throat",
+        "asthma"
       ],
       "weak": [
         "घास अडकला",
@@ -552,7 +655,10 @@
         "ಗಂಟಲು",
         "ಸಿಕ್ಕಿದೆ",
         "gala",
-        "ghasa"
+        "ghasa",
+        "breathe",
+        "breathing",
+        "breath"
       ]
     },
     "labour": {
@@ -573,7 +679,11 @@
         "garodar",
         "prasav",
         "labour",
-        "labor"
+        "labor",
+        "contractions",
+        "water broke",
+        "giving birth",
+        "baby is coming"
       ],
       "weak": [
         "पोटात दुखतं",
@@ -613,7 +723,18 @@
         "beshuddh",
         "behosh",
         "unconscious",
-        "fainted"
+        "fainted",
+        "vomiting",
+        "vomit",
+        "diarrhoea",
+        "diarrhea",
+        "loose motions",
+        "cough",
+        "cold",
+        "sick",
+        "ill",
+        "illness",
+        "passed out"
       ],
       "weak": [
         "उलटी",
@@ -645,7 +766,9 @@
         "ನೋವು",
         "dard",
         "dukhat",
-        "pain"
+        "pain",
+        "stomach",
+        "aching"
       ]
     }
   },
@@ -668,7 +791,14 @@
     "sahi",
     "houdu",
     "sari",
-    "yes"
+    "yes",
+    "yeah",
+    "yep",
+    "yup",
+    "correct",
+    "right",
+    "exactly",
+    "sure"
   ],
   "no": [
     "नाही",
@@ -680,7 +810,10 @@
     "nai",
     "naahi",
     "illa",
-    "no"
+    "no",
+    "nope",
+    "wrong",
+    "not that"
   ],
   "repeat": [
     "परत",
@@ -695,7 +828,11 @@
     "phirse",
     "dobara",
     "matte",
-    "repeat"
+    "repeat",
+    "again",
+    "once more",
+    "say again",
+    "repeat it"
   ],
   "next": [
     "पुढे",
@@ -707,7 +844,11 @@
     "aage",
     "age",
     "mundhe",
-    "next"
+    "next",
+    "move on",
+    "go on",
+    "continue",
+    "skip"
   ],
   "ignore": [
     "दवाखाना",
@@ -757,7 +898,8 @@
     "ವಿಷಯದಲ್ಲಿ",
     "ವಿಷಯವನ್ನು",
     "ವಿಷಯಕ್ಕೆ",
-    "ವಿಷಯವಾಗಿ"
+    "ವಿಷಯವಾಗಿ",
+    "stray"
   ],
   "_note_ignore": "Words skipped before matching because a keyword is their prefix (davakhana = clinic, nagar = town, sapadla = found).",
   "_note_bite": "Bite words (chavla, kaata, dasla) are shared by snake and dog on purpose: a bite with no animal named is asked about, never guessed.",
@@ -777,7 +919,11 @@
       "baba",
       "bhagat",
       "ojha",
-      "jhaad"
+      "jhaad",
+      "faith healer",
+      "healer",
+      "priest",
+      "tantrik"
     ],
     "remedy": [
       "हळद",
@@ -804,7 +950,12 @@
       "tel",
       "desi",
       "gharguti",
-      "toothpaste"
+      "toothpaste",
+      "turmeric",
+      "home remedy",
+      "lime",
+      "oil",
+      "herbs"
     ],
     "ice": [
       "बर्फ",
@@ -829,7 +980,11 @@
       "tablet",
       "painkiller",
       "crocin",
-      "paracetamol"
+      "paracetamol",
+      "tablets",
+      "pill",
+      "pills",
+      "medicine"
     ],
     "cost": [
       "पैसे",
@@ -851,7 +1006,11 @@
       "cost",
       "free",
       "mofat",
-      "muft"
+      "muft",
+      "money",
+      "pay",
+      "charge",
+      "expensive"
     ],
     "time": [
       "किती वेळ",
@@ -867,7 +1026,10 @@
       "how long",
       "वेळ",
       "देर",
-      "ಹೊತ್ತು"
+      "ಹೊತ್ತು",
+      "how much time",
+      "minutes",
+      "hurry"
     ],
     "water": [
       "पाणी",
@@ -883,7 +1045,9 @@
       "पिलाऊं",
       "ಕುಡಿಸ",
       "piu",
-      "pilau"
+      "pilau",
+      "drink",
+      "give water"
     ],
     "move": [
       "चालू",
@@ -907,7 +1071,10 @@
       "utha kar",
       "उठाकर",
       "उचलून",
-      "walk"
+      "walk",
+      "move",
+      "carry",
+      "lift"
     ]
   },
   "done": [
@@ -929,6 +1096,12 @@
     "ಧನ್ಯವಾದ",
     "ಧನ್ಯವಾದಗಳು",
     "ಏನೂ ಇಲ್ಲ",
-    "saaku"
+    "saaku",
+    "that's all",
+    "thats all",
+    "nothing else",
+    "no more",
+    "ok thanks",
+    "okay thanks"
   ]
 }

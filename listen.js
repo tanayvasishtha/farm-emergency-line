@@ -21,7 +21,7 @@ const TIMEOUT_MS = 8000;
 // Up to 50 words to listen for: the words that name each emergency, taken in
 // turn so that every emergency is represented.
 function keyterms(emergencies, lang) {
-  const script = lang === "kn" ? /[ಀ-೿]/ : /[ऀ-ॿ]/;
+  const script = lang === "kn" ? /[ಀ-೿]/ : lang === "en" ? /^[a-z' ]+$/ : /[ऀ-ॿ]/;
   const lists = Object.values(emergencies).map((e) => e.strong.filter((w) => script.test(w)));
   const out = new Set();
   for (let i = 0; out.size < 50 && lists.some((l) => i < l.length); i++) {
@@ -51,7 +51,7 @@ function wispr(key) {
 }
 
 function sarvam(key) {
-  const CODE = { mr: "mr-IN", hi: "hi-IN", kn: "kn-IN" };
+  const CODE = { mr: "mr-IN", hi: "hi-IN", kn: "kn-IN", en: "en-IN" };
   return {
     name: "Sarvam",
     async transcribe(wav, lang, terms) {
@@ -70,7 +70,7 @@ function sarvam(key) {
 
 export function createListener(DATA, env = process.env) {
   const { emergencies } = JSON.parse(readFileSync(path.join(DATA, "keywords.json"), "utf8"));
-  const terms = Object.fromEntries(["mr", "hi", "kn"].map((l) => [l, keyterms(emergencies, l)]));
+  const terms = Object.fromEntries(["mr", "hi", "kn", "en"].map((l) => [l, keyterms(emergencies, l)]));
   const engines = [env.WISPR_API_KEY && wispr(env.WISPR_API_KEY), env.SARVAM_API_KEY && sarvam(env.SARVAM_API_KEY)].filter(Boolean);
   let day = "";
   let used = 0;
@@ -79,7 +79,7 @@ export function createListener(DATA, env = process.env) {
   async function transcribe(req, lang) {
     if (!engines.length) return { status: 503, body: { error: "no speech key set" } };
     const type = (req.headers["content-type"] || "").split(";")[0].trim();
-    if (!terms[lang] || type !== "audio/wav") return { status: 400, body: { error: "send 16 kHz WAV audio for mr, hi or kn" } };
+    if (!terms[lang] || type !== "audio/wav") return { status: 400, body: { error: "send 16 kHz WAV audio for mr, hi, kn or en" } };
 
     const chunks = [];
     let size = 0;

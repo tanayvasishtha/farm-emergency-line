@@ -1,5 +1,5 @@
 {
-  "_note": "Seed set written by the builder to exercise the matcher: Devanagari and Kannada script as Chrome returns it, romanised text as typed, mixed language, spelling slips, two emergencies in one sentence, and sentences that should NOT match. Replace or extend with transcripts from real speakers in eval/recorded.json (same format). The last 7 were added after a bug review: words that start with a keyword (Nagpur, Sapna) or sit one letter away (head/heat, daya/dawa) must not match. Added 12 Dec after a review: accidents, swallowed kerosene, an unseen bite in the field, fainting (general triage, not heat), and earlier false matches (bhaula, Nagaraja).",
+  "_note": "Seed set written by the builder to exercise the matcher: Devanagari and Kannada script as Chrome returns it, romanised text as typed, mixed language, spelling slips, two emergencies in one sentence, and sentences that should NOT match. Replace or extend with transcripts from real speakers in eval/recorded.json (same format). The last 7 were added after a bug review: words that start with a keyword (Nagpur, Sapna) or sit one letter away (head/heat, daya/dawa) must not match. Added 12 Dec after a review: accidents, swallowed kerosene, an unseen bite in the field, fainting (general triage, not heat), and earlier false matches (bhaula, Nagaraja). Added 13 Dec: 37 English sentences for the English mode, including 6 that must not match.",
   "phrases": [
     {
       "text": "साप चावला",
@@ -493,6 +493,191 @@
       "text": "ಅವನು ಉಸಿರಾಡುತ್ತಿಲ್ಲ",
       "lang": "kn",
       "expect": "breathing"
+    },
+    {
+      "text": "My father was bitten by a snake",
+      "lang": "en",
+      "expect": "snake"
+    },
+    {
+      "text": "a snake bit my son in the field",
+      "lang": "en",
+      "expect": "snake"
+    },
+    {
+      "text": "cobra bite",
+      "lang": "en",
+      "expect": "snake"
+    },
+    {
+      "text": "scorpion stung my daughter",
+      "lang": "en",
+      "expect": "scorpion"
+    },
+    {
+      "text": "he drank pesticide",
+      "lang": "en",
+      "expect": "pesticide"
+    },
+    {
+      "text": "my brother swallowed insecticide",
+      "lang": "en",
+      "expect": "pesticide"
+    },
+    {
+      "text": "the kid drank kerosene",
+      "lang": "en",
+      "expect": "pesticide"
+    },
+    {
+      "text": "a dog bit my child",
+      "lang": "en",
+      "expect": "dog"
+    },
+    {
+      "text": "stray dog bite on the leg",
+      "lang": "en",
+      "expect": "dog"
+    },
+    {
+      "text": "he collapsed in the sun",
+      "lang": "en",
+      "expect": "heat"
+    },
+    {
+      "text": "she has heat stroke",
+      "lang": "en",
+      "expect": "heat"
+    },
+    {
+      "text": "my grandfather has chest pain",
+      "lang": "en",
+      "expect": "chest"
+    },
+    {
+      "text": "I think he is having a heart attack",
+      "lang": "en",
+      "expect": "chest"
+    },
+    {
+      "text": "her face is drooping and she can't speak",
+      "lang": "en",
+      "expect": "stroke"
+    },
+    {
+      "text": "he had a stroke",
+      "lang": "en",
+      "expect": "stroke"
+    },
+    {
+      "text": "deep cut from a sickle, lots of blood",
+      "lang": "en",
+      "expect": "bleeding"
+    },
+    {
+      "text": "he is bleeding a lot",
+      "lang": "en",
+      "expect": "bleeding"
+    },
+    {
+      "text": "boiling water spilled on her hand, it is burnt",
+      "lang": "en",
+      "expect": "burn"
+    },
+    {
+      "text": "he fell from a tree and his leg is broken",
+      "lang": "en",
+      "expect": "fracture"
+    },
+    {
+      "text": "he had an accident",
+      "lang": "en",
+      "expect": "fracture"
+    },
+    {
+      "text": "a child fell in the well",
+      "lang": "en",
+      "expect": "drowning"
+    },
+    {
+      "text": "he got an electric shock from the pump",
+      "lang": "en",
+      "expect": "shock"
+    },
+    {
+      "text": "she is having fits",
+      "lang": "en",
+      "expect": "seizure"
+    },
+    {
+      "text": "my baby is choking",
+      "lang": "en",
+      "expect": "breathing"
+    },
+    {
+      "text": "he is not breathing",
+      "lang": "en",
+      "expect": "breathing"
+    },
+    {
+      "text": "my wife is in labour",
+      "lang": "en",
+      "expect": "labour"
+    },
+    {
+      "text": "her water broke",
+      "lang": "en",
+      "expect": "labour"
+    },
+    {
+      "text": "my son has high fever",
+      "lang": "en",
+      "expect": "general"
+    },
+    {
+      "text": "she fainted",
+      "lang": "en",
+      "expect": "general"
+    },
+    {
+      "text": "my mother is unconscious",
+      "lang": "en",
+      "expect": "general"
+    },
+    {
+      "text": "something bit him in the field",
+      "lang": "en",
+      "expect": "snake"
+    },
+    {
+      "text": "hello how are you",
+      "lang": "en",
+      "expect": null
+    },
+    {
+      "text": "I live in Bangalore",
+      "lang": "en",
+      "expect": null
+    },
+    {
+      "text": "look at this",
+      "lang": "en",
+      "expect": null
+    },
+    {
+      "text": "the weather is nice",
+      "lang": "en",
+      "expect": null
+    },
+    {
+      "text": "tell me a joke",
+      "lang": "en",
+      "expect": null
+    },
+    {
+      "text": "what is your name",
+      "lang": "en",
+      "expect": null
     }
   ]
 }

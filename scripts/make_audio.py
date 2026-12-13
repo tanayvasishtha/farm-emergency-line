@@ -23,7 +23,7 @@ import edge_tts
 ROOT = Path(__file__).resolve().parent.parent
 PACKS = ROOT / "data" / "packs"
 OUT = ROOT / "data" / "audio"
-VOICES = {"mr": "mr-IN-AarohiNeural", "hi": "hi-IN-SwaraNeural", "kn": "kn-IN-SapnaNeural"}
+VOICES = {"mr": "mr-IN-AarohiNeural", "hi": "hi-IN-SwaraNeural", "kn": "kn-IN-SapnaNeural", "en": "en-IN-NeerjaNeural"}
 RATE = "-8%"  # slightly slower: the listener is panicking
 
 
@@ -92,7 +92,7 @@ async def main() -> None:
         folder = OUT / lang
         folder.mkdir(parents=True, exist_ok=True)
         index[lang] = {}
-        names = [h[f"name_{lang}"] or h["name"] for h in hospitals]
+        names = [h.get(f"name_{lang}") or h["name"] for h in hospitals]
         for text in dict.fromkeys(fixed_lines(pack) + part_lines(pack, names)):
             name = f"{clip_id(text)}.mp3"
             index[lang][text] = f"/data/audio/{lang}/{name}"

@@ -113,7 +113,7 @@ async function logCase(req, res) {
   const entry = {
     type: body.type,
     district: DISTRICTS.has(body.district) ? body.district : "unknown",
-    lang: ["mr", "hi", "kn"].includes(body.lang) ? body.lang : "",
+    lang: ["mr", "hi", "kn", "en"].includes(body.lang) ? body.lang : "",
     called108: Boolean(body.called108),
     // Rounded to about 5 km by the app; checked here to stay inside India.
     lat: Number.isFinite(body.lat) && body.lat > 6 && body.lat < 38 ? Math.round(body.lat * 20) / 20 : null,

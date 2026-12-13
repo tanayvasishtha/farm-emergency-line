@@ -1,0 +1,352 @@
+{
+  "lang": "en",
+  "name": "English",
+  "speech": "en-IN",
+  "voiceFallback": [
+    "en-IN",
+    "en-GB",
+    "en-US"
+  ],
+  "reviewed": false,
+  "ui": {
+    "tap": "Tap to speak",
+    "listening": "Listening…",
+    "speaking": "Speaking…",
+    "typeHint": "Or type here / speak with Wispr Flow",
+    "send": "Send",
+    "notSupported": "This browser has no speech recognition. Use Chrome or type below.",
+    "doNot": "Don't do this",
+    "doNow": "Do this now",
+    "hospital": "Nearest government hospital",
+    "callConfirm": "Call first to confirm",
+    "card108": "Tell 108 this",
+    "call108": "Call 108",
+    "again": "Start again",
+    "heard": "Heard",
+    "reviewNote": "This language has not been checked by a doctor yet",
+    "placeUnknown": "Place not known, turn on GPS",
+    "headline": "Say what happened",
+    "lead": "We tell you what to do next, right away. No typing needed.",
+    "steps": [
+      "Understood",
+      "Don't",
+      "Do",
+      "Hospital",
+      "108"
+    ],
+    "tiles": {
+      "snake": "Snake",
+      "scorpion": "Scorpion",
+      "pesticide": "Pesticide",
+      "dog": "Dog",
+      "heat": "Heat",
+      "chest": "Chest pain",
+      "stroke": "Stroke",
+      "bleeding": "Bleeding",
+      "burn": "Burn",
+      "fracture": "Broken bone",
+      "drowning": "Drowning",
+      "shock": "Electric shock",
+      "seizure": "Fits",
+      "breathing": "Breathing",
+      "labour": "Labour",
+      "general": "Fever, illness"
+    },
+    "orTap": "Or tap",
+    "offline": "Advice works even without internet",
+    "micBlocked": "The mic is blocked. Allow the mic or type below.",
+    "shareFamily": "Send to family on WhatsApp",
+    "askTitle": "Ask a question",
+    "sampleQs": [
+      "Can I give water?",
+      "Should I put turmeric?",
+      "How long?",
+      "Will it cost money?"
+    ],
+    "callHospital": "Call the hospital",
+    "setupCta": "Set up for family (30 seconds)",
+    "setupTitle": "Family setup",
+    "setupLead": "In an emergency these people get told right away.",
+    "family1": "Family member 1",
+    "family2": "Family member 2",
+    "nameLabel": "Name",
+    "phoneLabel": "Mobile number",
+    "ashaMode": "I am an ASHA / health worker",
+    "ashaName": "Your name",
+    "ashaVillage": "Village",
+    "bigText": "Big text",
+    "install": "Add to home screen",
+    "shareParents": "Send to your parents' phone",
+    "save": "Save",
+    "close": "Close",
+    "callPerson": "Call {name}",
+    "whatsappPerson": "WhatsApp {name}",
+    "timing": "Answered in {s} seconds",
+    "setupDone": "Family added",
+    "shareText": "Keep this free voice line on your phone for emergencies. Snake, scorpion, pesticide, burns: say it and hear what to do.",
+    "next": "Next"
+  },
+  "say": {
+    "greet": "What happened? Tell me.",
+    "notHeard": "I didn't hear that. Please say it again.",
+    "confirm": "{name}, right?",
+    "askWhich": "Tell me in a word: snake, scorpion, burn, bleeding, chest pain, or fever?",
+    "goTo108": "Press the red button and call 108.",
+    "hospitalLine": "Nearest hospital: {hospital}, about {km} kilometres. Call first to check.",
+    "card108": "Tell 108: {name}. Place: {place}.",
+    "askVillage": "Tell me the name of your village.",
+    "second": "One more thing: {name}. Say 'yes' to hear that too.",
+    "commands": "Say 'again' to hear it again. Say 'next' to move on.",
+    "noHospital": "The nearest hospital is not on this list. Ask 108.",
+    "askQuestion": "If you have a question, ask it, like 'Can I give water?'. Say 'again' to hear it again.",
+    "faqUnknown": "I don't have the answer to that. Call 104 for a doctor's advice.",
+    "anotherQuestion": "Anything else?"
+  },
+  "emergencies": {
+    "snake": {
+      "name": "Snakebite",
+      "do_not": [
+        "Don't cut the wound. Don't suck out the poison.",
+        "Don't tie a tight bandage or rope.",
+        "Don't go to a faith healer. It wastes time."
+      ],
+      "do_now": [
+        "Keep the person calm. Don't let them walk.",
+        "Keep the bitten arm or leg still. Tie a stick to it with a cloth to keep it straight.",
+        "Take off rings, watches and bangles.",
+        "Take them to a government hospital now. Anti-venom is given there."
+      ]
+    },
+    "scorpion": {
+      "name": "Scorpion sting",
+      "do_not": [
+        "Don't cut the wound. Don't put chilli or leaves on it.",
+        "Don't tie a tight rope."
+      ],
+      "do_now": [
+        "Wash the sting with soap and water.",
+        "Put a cloth soaked in cold water on it.",
+        "Keep the person calm.",
+        "Take everyone stung to the nearest hospital or PHC now. They give prazosin tablets there. Children are at higher risk."
+      ]
+    },
+    "pesticide": {
+      "name": "Pesticide or spray poisoning",
+      "do_not": [
+        "Don't make them vomit.",
+        "Don't give milk, oil or salt water.",
+        "If they are unconscious, put nothing in their mouth."
+      ],
+      "do_now": [
+        "Wear gloves or a plastic bag on your own hands. Don't touch the vomit or wet clothes.",
+        "Move them away from the spraying place, into open air.",
+        "Take off clothes soaked in the chemical. Wash the body with soap and water.",
+        "If they are unconscious, lay them on their left side.",
+        "Take the pesticide bottle or packet to the hospital."
+      ]
+    },
+    "dog": {
+      "name": "Dog bite",
+      "do_not": [
+        "Don't put chilli, turmeric, oil or lime on the wound.",
+        "Don't tie the wound tightly."
+      ],
+      "do_now": [
+        "Wash the wound with soap and running water for fifteen minutes.",
+        "Put antiseptic on the wound.",
+        "Get the rabies vaccine at a government hospital today. Don't delay."
+      ]
+    },
+    "heat": {
+      "name": "Heat stroke",
+      "do_not": [
+        "If they are unconscious, don't give water.",
+        "Don't give tea, coffee or alcohol."
+      ],
+      "do_now": [
+        "Move them to shade or a cool place now.",
+        "Take off extra clothes. Pour cool water on the body and fan them.",
+        "Put cold wet cloths on the neck, armpits and groin.",
+        "If they are awake, give small sips of water or ORS.",
+        "If they are confused or unconscious, call 108 now."
+      ]
+    },
+    "chest": {
+      "name": "Chest pain",
+      "do_not": [
+        "Don't let them walk or climb stairs.",
+        "Don't give food or alcohol."
+      ],
+      "do_now": [
+        "Sit them up with back support and loosen tight clothes.",
+        "Keep them calm and still.",
+        "Call 108 now. Every minute counts for the heart."
+      ]
+    },
+    "stroke": {
+      "name": "Stroke, face drooping",
+      "do_not": [
+        "Don't give anything to eat or drink.",
+        "Don't wait for it to get better."
+      ],
+      "do_now": [
+        "Note the time it started.",
+        "If they are drowsy, lay them on their side.",
+        "Call 108 now. Treatment only works in the first few hours."
+      ]
+    },
+    "bleeding": {
+      "name": "Heavy bleeding, deep cut",
+      "do_not": [
+        "Don't put soil, ash, turmeric or cow dung on the wound.",
+        "Don't keep lifting the cloth to look."
+      ],
+      "do_now": [
+        "Press hard on the wound with a clean cloth.",
+        "Keep pressing for ten minutes without letting go.",
+        "If blood comes through the cloth, put another cloth on top and keep pressing."
+      ]
+    },
+    "burn": {
+      "name": "Burn",
+      "do_not": [
+        "Don't put toothpaste, oil, ghee or ice on it.",
+        "Don't burst blisters. Don't pull off cloth stuck to the skin."
+      ],
+      "do_now": [
+        "Hold the burn under cool running water for twenty minutes.",
+        "Take off rings and tight things before it swells.",
+        "Cover it loosely with a clean cloth or plastic. If the burn is big or on the face, go to hospital."
+      ]
+    },
+    "fracture": {
+      "name": "Fall, broken bone",
+      "do_not": [
+        "Don't try to straighten the bone.",
+        "Don't let them walk on it. If the neck or back is hurt, don't move them."
+      ],
+      "do_now": [
+        "Keep that part still. Tie a stick or board beside it with a cloth.",
+        "Put a cold wet cloth on the swelling.",
+        "Take them to hospital. If the neck or back is hurt, call 108."
+      ]
+    },
+    "drowning": {
+      "name": "Drowning",
+      "do_not": [
+        "If you can't swim, don't jump in. Throw a rope, stick or tube.",
+        "Don't press the stomach to get water out."
+      ],
+      "do_now": [
+        "Lay them on their back on hard ground.",
+        "If they are not breathing, push hard and fast in the middle of the chest, two times a second.",
+        "Call 108 and keep pushing until help comes."
+      ]
+    },
+    "shock": {
+      "name": "Electric shock",
+      "do_not": [
+        "Don't touch them while they are touching the wire.",
+        "Don't use anything wet or metal to move the wire."
+      ],
+      "do_now": [
+        "Turn off the main switch or pull the plug.",
+        "Push the wire away with dry wood or plastic.",
+        "If they are not breathing, push hard and fast in the middle of the chest and call 108."
+      ]
+    },
+    "seizure": {
+      "name": "Fits, seizure",
+      "do_not": [
+        "Put nothing in their mouth: no spoon, don't make them smell a shoe.",
+        "Don't hold them down."
+      ],
+      "do_now": [
+        "Move hard things away and put something soft under the head.",
+        "When the shaking stops, lay them on their side.",
+        "If it lasts more than five minutes or comes back, call 108."
+      ]
+    },
+    "breathing": {
+      "name": "Can't breathe, choking",
+      "do_not": [
+        "Don't push a finger deep into the throat.",
+        "If food is stuck, don't give water."
+      ],
+      "do_now": [
+        "If food is stuck, bend them forward and give five hard slaps between the shoulder blades.",
+        "Sit them up and loosen tight clothes.",
+        "If the lips turn blue or they collapse, call 108."
+      ]
+    },
+    "labour": {
+      "name": "Labour pain, delivery",
+      "do_not": [
+        "Don't deliver at home without a trained person.",
+        "Don't pull the baby or the cord."
+      ],
+      "do_now": [
+        "Call 108 or 102 for free transport to a government hospital.",
+        "Lay her on her left side and keep her warm.",
+        "Take the mother's card and reports along."
+      ]
+    },
+    "general": {
+      "name": "Illness: fever, pain, vomiting",
+      "do_not": [
+        "Don't take leftover tablets or an injection from an untrained doctor.",
+        "If you see a danger sign, don't wait."
+      ],
+      "do_now": [
+        "Rest and drink plenty of water or ORS.",
+        "Danger signs: fainting, fits, trouble breathing, heavy bleeding, chest pain, a baby not feeding. Then call 108.",
+        "Otherwise go to the PHC today, or call 104 for free advice from a doctor."
+      ]
+    }
+  },
+  "faq": {
+    "water": {
+      "default": "Give small sips of water only if they are fully awake. If they are drowsy or unconscious, put nothing in the mouth.",
+      "pesticide": "No. Don't give anything by mouth right now.",
+      "heat": "Yes. If they are awake, give small sips of water or ORS.",
+      "stroke": "No. Don't give anything by mouth right now.",
+      "drowning": "No. Don't give anything by mouth right now.",
+      "shock": "No. Don't give anything by mouth right now.",
+      "seizure": "No. Don't give anything by mouth right now.",
+      "breathing": "No. Don't give anything by mouth right now.",
+      "general": "Yes. Give plenty of water or ORS."
+    },
+    "remedy": {
+      "default": "No. Don't put turmeric, lime, soil, oil or any home remedy. Only clean water and a clean cloth.",
+      "burn": "No. No toothpaste, oil, ghee or ice. Only cool running water."
+    },
+    "healer": {
+      "default": "No. A faith healer wastes time. Go to a government hospital now."
+    },
+    "move": {
+      "default": "Don't let the person walk. Carry them or take them by vehicle.",
+      "dog": "Walking is fine if they can, but go to hospital now.",
+      "burn": "Walking is fine if they can, but go to hospital now.",
+      "fracture": "If the neck or back is hurt, don't move them at all. Wait for 108.",
+      "general": "Walking is fine if they can, but go to hospital now."
+    },
+    "time": {
+      "default": "Don't delay. The sooner you reach hospital, the better.",
+      "snake": "Anti-venom works best when given early. Leave now.",
+      "dog": "Wash with soap and water for fifteen minutes. Get the vaccine today.",
+      "bleeding": "Keep pressing for at least ten minutes without letting go.",
+      "burn": "Keep it under cool running water for twenty minutes.",
+      "general": "If it is not better in a day, or you see a danger sign, go to the PHC."
+    },
+    "cost": {
+      "default": "Treatment at a government hospital and the 108 ambulance are free."
+    },
+    "tablet": {
+      "default": "Don't give any tablet unless a doctor says so. Call 104 for advice."
+    },
+    "ice": {
+      "default": "Don't put ice directly on it. A cold wet cloth is fine.",
+      "snake": "Don't put ice on a snakebite."
+    }
+  }
+}

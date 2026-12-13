@@ -2,7 +2,7 @@
 // clips. Hashed files (built assets, clips) are cache-first because they never
 // change. Everything else tries the network for 3 seconds, then falls back to
 // the cache, so a weak signal does not leave the screen hanging.
-const CACHE = "fel-v5";
+const CACHE = "fel-v6";
 const SHELL = [
   "/",
   "/icon.svg",
@@ -13,6 +13,7 @@ const SHELL = [
   "/data/packs/mr.json",
   "/data/packs/hi.json",
   "/data/packs/kn.json",
+  "/data/packs/en.json",
   "/data/audio/index.json",
 ];
 
