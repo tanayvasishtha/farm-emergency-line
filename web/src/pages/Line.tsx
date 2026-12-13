@@ -116,6 +116,8 @@ export default function Line() {
   const [lang, setLang] = useState<Lang>(startLang);
   const [status, setStatus] = useState<PersonaState>("idle");
   const [items, setItems] = useState<Item[]>([]);
+  // The red button dials the number for where the phone is, once a 108 card knows it.
+  const ambulance = (items.findLast((it) => it.kind === "card108")?.meta?.number as string | undefined) || "108";
   const [highlight, setHighlight] = useState<{ id: number; index: number }>({ id: -1, index: -1 });
   const [interim, setInterim] = useState("");
   const [typed, setTyped] = useState("");
@@ -486,9 +488,9 @@ export default function Line() {
               </Button>
             )}
             <Button asChild className="h-12 rounded-2xl bg-destructive px-6 text-lg font-bold text-white shadow-[0_8px_20px_-8px_oklch(0.52_0.2_27/0.8)] hover:bg-destructive/90">
-              <a href="tel:108">
+              <a href={`tel:${ambulance}`}>
                 <PhoneIcon />
-                108
+                {ambulance}
               </a>
             </Button>
           </div>
@@ -692,11 +694,16 @@ function FeedItem({ item, highlight, ui, contacts = [] }: { item: Item; highligh
         </div>
         <p className="text-lg leading-snug font-semibold text-pretty">{item.lines[0]}</p>
         <Button asChild className="mt-4 h-14 w-full rounded-2xl bg-destructive text-lg font-bold text-white hover:bg-destructive/90">
-          <a href="tel:108">
+          <a href={`tel:${(item.meta?.number as string) || "108"}`}>
             <PhoneIcon />
-            {ui?.call108}
+            {(item.meta?.callLabel as string) || ui?.call108}
           </a>
         </Button>
+        {typeof item.meta?.or112 === "string" && (
+          <a href="tel:112" className="mt-2 block text-center text-sm font-semibold underline underline-offset-4 opacity-80">
+            {item.meta.or112}
+          </a>
+        )}
         {contacts.length > 0 ? (
           contacts.map((c) => (
             <div key={c.wa} className="mt-2 grid grid-cols-[1fr_auto] gap-2">

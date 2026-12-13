@@ -14,7 +14,7 @@
 import { prepareKeywords, matchEmergency, matchReply, matchQuestion, isGoodbye } from "./matcher.js";
 import { canHear, listen, speak, hush, stopListening, clearTyped, enableServerSpeech } from "./speech.js";
 import { loadProfile } from "./profile.js";
-import { parseCsv, nearestHospital, getPosition, placeName, townFromSpeech, formatCoords } from "./geo.js";
+import { parseCsv, nearestHospital, getPosition, placeName, townFromSpeech, formatCoords, ambulanceNumber } from "./geo.js";
 
 export const LANGS = ["mr", "hi", "kn", "en"];
 
@@ -278,8 +278,16 @@ export function createFlow(data, ui) {
   async function show108(nameLine, placeLabel, id, here = null) {
     if (cancelled(id)) throw new Error("cancelled");
     const p = pack();
-    const line = fill(p.say.card108, { name: nameLine, place: placeLabel });
-    ui.add({ kind: "card108", title: p.ui.card108, lines: [line], meta: { name: nameLine, place: placeLabel, here } });
+    const number = ambulanceNumber(here);
+    const swap = (t) => (number === "108" ? t : t.replaceAll("108", number));
+    const line = swap(fill(p.say.card108, { name: nameLine, place: placeLabel }));
+    const OR112 = { mr: "किंवा 112 (सर्व भारत)", hi: "या 112 (पूरे भारत में)", kn: "ಅಥವಾ 112 (ಇಡೀ ಭಾರತ)", en: "Or 112 (all of India)" };
+    ui.add({
+      kind: "card108",
+      title: swap(p.ui.card108),
+      lines: [line],
+      meta: { name: nameLine, place: placeLabel, here, number, callLabel: swap(p.ui.call108), or112: OR112[lang] || OR112.en },
+    });
     ui.status("speaking");
     await talkParts(splitAt(p.say.card108, ". ").map((t) => fill(t, { name: nameLine, place: placeLabel })), id);
     ui.status("idle");

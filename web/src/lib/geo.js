@@ -66,6 +66,13 @@ export async function placeName(here, lang) {
   }
 }
 
+// Ambulance number for where the phone is. 108 in most states; Delhi uses 102.
+// Works offline (a box around Delhi NCT). 112 works everywhere as a backup.
+export function ambulanceNumber(here) {
+  if (here && here.lat > 28.4 && here.lat < 28.89 && here.lon > 76.83 && here.lon < 77.35) return "102";
+  return "108";
+}
+
 // When there is no GPS: match a spoken town or village name against the list.
 export function townFromSpeech(text, hospitals) {
   const t = String(text || "").toLowerCase();
