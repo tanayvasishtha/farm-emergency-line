@@ -163,21 +163,42 @@ export default function Line() {
   }, [data]);
 
   // Fetch recorded clips in the background so the service worker caches them
-  // and the advice still plays with no signal later.
+  // and the advice still plays with no signal later. First the prompts and the
+  // five farm emergencies (about 1 MB), then every other clip for this language
+  // (about 9 MB), a few at a time. The second step is skipped on data saver or 2G.
   useEffect(() => {
-    // Only the prompts and the five farm emergencies (about 1 MB); the rest load
-    // when needed, so a first visit on mobile data stays light.
     const clips = (data?.clips as Record<string, Record<string, string>> | undefined)?.[lang] ?? {};
     const p = data?.packs[lang];
-    const texts: string[] = p ? [...Object.values(p.say as Record<string, string>)] : [];
+    if (!p || !("serviceWorker" in navigator)) return;
+    const texts: string[] = [...Object.values(p.say as Record<string, string>)];
     for (const e of ["snake", "scorpion", "pesticide", "dog", "heat"]) {
-      const em = p?.emergencies[e];
+      const em = p.emergencies[e];
       if (em) texts.push(...em.do_not, ...em.do_now);
     }
-    const urls = texts.map((t) => clips[t]).filter(Boolean);
-    if (!urls.length || !("serviceWorker" in navigator)) return;
-    const t = window.setTimeout(() => urls.forEach((u) => fetch(u).catch(() => {})), 4000);
-    return () => window.clearTimeout(t);
+    // The app's own code loaded before the service worker took over, so it was
+    // not cached. Fetch it again now so the very first visit is enough offline.
+    const code = performance
+      .getEntriesByType("resource")
+      .map((r) => r.name)
+      .filter((u) => u.startsWith(location.origin + "/assets/"));
+    const first = [...code, ...texts.map((t) => clips[t]).filter(Boolean)];
+    const rest = Object.values(clips).filter((u) => !first.includes(u));
+    const net = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    const light = net?.saveData || /2g/.test(net?.effectiveType || "");
+    let stop = false;
+    const pull = async (urls: string[]) => {
+      for (let i = 0; i < urls.length && !stop; i += 4) {
+        await Promise.all(urls.slice(i, i + 4).map((u) => fetch(u).catch(() => {})));
+      }
+    };
+    const t = window.setTimeout(async () => {
+      await pull(first);
+      if (!light) await pull(rest);
+    }, 4000);
+    return () => {
+      stop = true;
+      window.clearTimeout(t);
+    };
   }, [data, lang]);
 
   useEffect(() => {
